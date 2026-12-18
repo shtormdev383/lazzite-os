@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: archlinux:base-devel
-      options: --cap-add=SYS_ADMIN
+      options: --cap-add=SYS_ADMIN --cap-add=SETUID --cap-add=SETGID
 
     permissions:
       contents: read
