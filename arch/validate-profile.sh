@@ -5,6 +5,10 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE_DIR="$ROOT_DIR/arch/profile"
 
 required_files=(
+  "$ROOT_DIR/arch/build-iso-on-github-runner.sh"
+  "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"
+  "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"
+  "$ROOT_DIR/arch/build-iso.sh"
   "$PROFILE_DIR/profiledef.sh"
   "$PROFILE_DIR/pacman.conf"
   "$PROFILE_DIR/packages.x86_64"
@@ -34,6 +38,9 @@ for file in "${required_files[@]}"; do
 done
 
 bash -n "$ROOT_DIR/arch/build-iso.sh"
+bash -n "$ROOT_DIR/arch/build-iso-on-github-runner.sh"
+bash -n "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"
+bash -n "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"
 sh -n "$PROFILE_DIR/airootfs/etc/systemd/system-generators/lazzite-live-services"
 
 required_packages=(

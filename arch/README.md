@@ -5,12 +5,17 @@ replace the existing Debian/live-build configuration.
 
 ## Build
 
-The build must run on an Arch Linux x86_64 host or in a container. The script
-does not use host disks and does not install anything on a physical machine.
+For a local build, use an Arch Linux x86_64 host:
 
 ```sh
 bash arch/build-iso.sh
 ```
+
+GitHub Actions uses an official Arch bootstrap archive with a verified
+signature, running inside a private mount namespace on the hosted Ubuntu VM.
+This avoids nested container mount restrictions without expanding container
+privileges. The workflow build does not use host disks or install anything on
+the runner.
 
 Required tools:
 
