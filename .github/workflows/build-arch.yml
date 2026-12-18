@@ -68,8 +68,8 @@ jobs:
           git clone --no-checkout https://aur.archlinux.org/calamares.git /tmp/calamares-aur/src
           git -C /tmp/calamares-aur/src fetch --depth 1 origin 167151beb537c06cb75c8dbfd409799ba308bb66
           git -C /tmp/calamares-aur/src checkout --detach 167151beb537c06cb75c8dbfd409799ba308bb66
-          chown -R lazzite-builder:lazzite-builder /tmp/calamares-aur/src
           git -C /tmp/calamares-aur/src rev-parse HEAD >calamares-source-commit.txt
+          chown -R lazzite-builder:lazzite-builder /tmp/calamares-aur/src
 
       - name: Verify Arch environment
         run: |
