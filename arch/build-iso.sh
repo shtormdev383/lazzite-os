@@ -87,8 +87,8 @@ if [ -n "${LAZZITE_BUILD_USER:-}" ]; then
     printf 'Error: LAZZITE_BUILD_USER requires root invocation and an existing unprivileged build user.\n' >&2
     exit 1
   fi
-  if [ -L "$OUT_DIR" ] || [ -n "$(find "$OUT_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
-    printf 'Error: refusing to change ownership of a symlink or non-empty output directory: %s\n' "$OUT_DIR" >&2
+  if [ -L "$OUT_DIR" ] || [ -L "$OUT_DIR/.gitkeep" ] || [ -n "$(find "$OUT_DIR" -mindepth 1 -maxdepth 1 ! -name '.gitkeep' -print -quit)" ]; then
+    printf 'Error: refusing to change ownership of a symlink or output directory containing unexpected files: %s\n' "$OUT_DIR" >&2
     exit 1
   fi
   if [ ! -d /tmp/lazzite-pacman-gnupg ]; then

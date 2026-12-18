@@ -40,7 +40,15 @@ jobs:
           mkdir -p /tmp/lazzite-repo /tmp/calamares-aur
           mkdir -p arch/work dist
           chown -R lazzite-builder:lazzite-builder /tmp/lazzite-repo /tmp/calamares-aur
-          chown -R lazzite-builder:lazzite-builder arch/work dist
+          chown -R lazzite-builder:lazzite-builder arch/work
+          if find dist -mindepth 1 -maxdepth 1 ! -name '.gitkeep' -print -quit | grep -q .; then
+            echo 'Error: dist contains unexpected files.' >&2
+            exit 1
+          fi
+          chown lazzite-builder:lazzite-builder dist
+          if [ -f dist/.gitkeep ] && [ ! -L dist/.gitkeep ]; then
+            chown lazzite-builder:lazzite-builder dist/.gitkeep
+          fi
           chown -R lazzite-builder:lazzite-builder arch/profile/airootfs/etc/calamares
           printf 'lazzite-builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' >/etc/sudoers.d/lazzite-builder
           chmod 0440 /etc/sudoers.d/lazzite-builder
