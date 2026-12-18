@@ -13,7 +13,9 @@ required_files=(
   "$PROFILE_DIR/efiboot/loader/entries/01-lazzite.conf"
   "$PROFILE_DIR/airootfs/etc/os-release"
   "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-lazzite.conf"
-  "$PROFILE_DIR/airootfs/root/customize_airootfs.sh"
+  "$PROFILE_DIR/airootfs/etc/sysusers.d/lazzite-live.conf"
+  "$PROFILE_DIR/airootfs/etc/systemd/system-generators/lazzite-live-services"
+  "$PROFILE_DIR/airootfs/etc/sudoers.d/10-lazzite-live"
   "$PROFILE_DIR/airootfs/etc/calamares/settings.conf"
   "$PROFILE_DIR/airootfs/etc/calamares/modules/unpackfs.conf"
   "$PROFILE_DIR/airootfs/etc/calamares/modules/partition.conf"
@@ -32,7 +34,7 @@ for file in "${required_files[@]}"; do
 done
 
 bash -n "$ROOT_DIR/arch/build-iso.sh"
-bash -n "$PROFILE_DIR/airootfs/root/customize_airootfs.sh"
+sh -n "$PROFILE_DIR/airootfs/etc/systemd/system-generators/lazzite-live-services"
 
 required_packages=(
   base linux linux-firmware mkinitcpio-archiso grub efibootmgr

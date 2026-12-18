@@ -22,6 +22,12 @@ Required tools:
 - `xorriso`
 - `mksquashfs`
 
+The live account is created at boot through `systemd-sysusers`; a systemd
+generator activates the live services. This avoids a build-time chroot hook
+and lets the CI build run with the runner's default container security profile.
+The Calamares cleanup module removes these live-only settings from the installed
+system.
+
 The build creates:
 
 ```text
