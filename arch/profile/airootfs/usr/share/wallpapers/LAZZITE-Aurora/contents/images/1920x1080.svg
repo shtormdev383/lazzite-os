@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080c18"/>
+      <stop offset="1" stop-color="#101a30"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#57dcb7" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#57dcb7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <circle cx="1580" cy="260" r="620" fill="url(#glow)"/>
+  <circle cx="260" cy="940" r="500" fill="#9b86ff" opacity=".05"/>
+  <path d="M0 900L1920 300" stroke="#57dcb7" stroke-opacity=".07" stroke-width="3"/>
+  <text x="960" y="535" text-anchor="middle" fill="#e5e9f0"
+        font-family="monospace" font-size="72" letter-spacing="16">LAZZITE</text>
+  <text x="960" y="600" text-anchor="middle" fill="#57dcb7"
+        font-family="monospace" font-size="18" letter-spacing="6">FAST. CLEAN. YOURS.</text>
+</svg>

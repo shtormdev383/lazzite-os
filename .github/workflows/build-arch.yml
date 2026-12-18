@@ -1,0 +1,107 @@
+name: LAZZITE Arch Edition Build
+
+on:
+  push:
+    branches:
+      - main
+      - lazzite-release
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:base-devel
+      options: --cap-add=SYS_ADMIN
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          set -e
+          printf 'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch\n' >/etc/pacman.d/mirrorlist
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syyuu --noconfirm
+          pacman -S --needed --noconfirm archiso git base-devel sudo file dosfstools mtools xorriso squashfs-tools
+
+      - name: Create unprivileged package builder
+        run: |
+          set -e
+          useradd -m -G wheel lazzite-builder
+          mkdir -p /tmp/lazzite-repo /tmp/calamares-aur
+          chown -R lazzite-builder:lazzite-builder /tmp/lazzite-repo /tmp/calamares-aur
+          chown -R lazzite-builder:lazzite-builder arch/profile/airootfs/etc/calamares
+          printf 'lazzite-builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' >/etc/sudoers.d/lazzite-builder
+          chmod 0440 /etc/sudoers.d/lazzite-builder
+
+      - name: Prepare signed local package repository
+        run: |
+          set -e
+          mkdir -m 0700 /tmp/lazzite-gnupg
+          mkdir -p arch/profile/airootfs/usr/share/pacman/keyrings
+          gpg --homedir /tmp/lazzite-gnupg --batch --passphrase '' \
+            --quick-generate-key "LAZZITE Build Repository <build@lazzite.invalid>" ed25519 sign 0
+          key_fingerprint="$(gpg --homedir /tmp/lazzite-gnupg --with-colons \
+            --list-secret-keys "LAZZITE Build Repository" | awk -F: '$1 == "fpr" { print $10; exit }')"
+          test -n "$key_fingerprint"
+          gpg --homedir /tmp/lazzite-gnupg --export "$key_fingerprint" \
+            >arch/profile/airootfs/usr/share/pacman/keyrings/lazzite.gpg
+          printf '%s:4:\n' "$key_fingerprint" \
+            >arch/profile/airootfs/usr/share/pacman/keyrings/lazzite-trusted
+          pacman-key --add arch/profile/airootfs/usr/share/pacman/keyrings/lazzite.gpg
+          pacman-key --lsign-key "$key_fingerprint"
+          echo "LAZZITE_REPO_KEY=$key_fingerprint" >>"$GITHUB_ENV"
+          echo "GNUPGHOME=/tmp/lazzite-gnupg" >>"$GITHUB_ENV"
+
+      - name: Fetch Calamares AUR build files
+        run: |
+          set -e
+          git clone --no-checkout https://aur.archlinux.org/calamares.git /tmp/calamares-aur/src
+          git -C /tmp/calamares-aur/src fetch --depth 1 origin 167151beb537c06cb75c8dbfd409799ba308bb66
+          git -C /tmp/calamares-aur/src checkout --detach 167151beb537c06cb75c8dbfd409799ba308bb66
+          chown -R lazzite-builder:lazzite-builder /tmp/calamares-aur/src
+          git -C /tmp/calamares-aur/src rev-parse HEAD >calamares-source-commit.txt
+
+      - name: Verify Arch environment
+        run: |
+          set -e
+          grep -F -q 'NAME="Arch Linux"' /etc/os-release
+          [ "$(uname -m)" = "x86_64" ]
+          bash arch/validate-profile.sh
+          for tool in mkarchiso pacman makepkg repo-add sha256sum xorriso mksquashfs; do
+            command -v "$tool" >/dev/null || exit 1
+          done
+          pacman -Si plasma-x11-session >/dev/null
+
+      - name: Build ISO
+        env:
+          LAZZITE_CALAMARES_AUR_DIR: /tmp/calamares-aur/src
+        run: bash arch/build-iso.sh
+
+      - name: Verify ISO metadata
+        run: |
+          set -e
+          test -s dist/LAZZITE-ARCH-BETA-0.1-x86_64.iso
+          cd dist
+          sha256sum -c LAZZITE-ARCH-BETA-0.1-x86_64.iso.sha256
+          file LAZZITE-ARCH-BETA-0.1-x86_64.iso
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAZZITE-ARCH-BETA-0.1-x86_64
+          path: |
+            dist/LAZZITE-ARCH-BETA-0.1-x86_64.iso
+            dist/LAZZITE-ARCH-BETA-0.1-x86_64.iso.sha256
+            calamares-source-commit.txt
+          if-no-files-found: error
+          retention-days: 7

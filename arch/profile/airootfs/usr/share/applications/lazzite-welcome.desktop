@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LAZZITE Welcome
+GenericName=Welcome to LAZZITE
+Comment=First steps with LAZZITE OS
+Exec=/usr/local/bin/lazzite-live-welcome
+Icon=lazzite
+Terminal=false
+Categories=System;
+StartupNotify=true

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150" viewBox="0 0 420 150">
+  <rect width="420" height="150" rx="18" fill="#080c18"/>
+  <path d="M55 42h24v70H55zm38 0h24v52h47v18H93zm81 0h24v70h-24zm42 0h88v18h-64v8h58v18h-58v8h66v18h-90z" fill="#57dcb7"/>
+  <text x="210" y="128" text-anchor="middle" fill="#a9b5d1" font-family="monospace" font-size="18" letter-spacing="4">LAZZITE OS</text>
+</svg>

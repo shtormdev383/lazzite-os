@@ -1,0 +1,23 @@
+---
+componentName: lazzite
+welcomeStyleCalamares: true
+windowExpanding: normal
+windowSize: 900px,640px
+windowPlacement: center
+
+strings:
+  productName: "LAZZITE OS"
+  shortProductName: "LAZZITE"
+  version: "Arch Edition Beta 0.1"
+  shortVersion: "0.1"
+  versionedName: "LAZZITE OS Arch Edition Beta 0.1"
+  shortVersionedName: "LAZZITE 0.1"
+  bootloaderEntryName: "LAZZITE OS"
+  productUrl: "https://github.com/shtormdev383/lazzite-os"
+  supportUrl: "https://github.com/shtormdev383/lazzite-os/issues"
+
+images:
+  productLogo: lazzite-logo.svg
+  productIcon: lazzite-logo.svg
+
+slideshowAPI: 1

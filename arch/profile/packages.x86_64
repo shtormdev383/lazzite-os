@@ -1,0 +1,111 @@
+# Live environment
+base
+base-devel
+linux
+linux-firmware
+linux-firmware-marvell
+mkinitcpio
+mkinitcpio-archiso
+
+# Firmware and hardware
+amd-ucode
+intel-ucode
+mesa
+vulkan-radeon
+vulkan-intel
+xf86-video-amdgpu
+xf86-video-ati
+xf86-video-nouveau
+
+# Boot
+grub
+efibootmgr
+dosfstools
+exfatprogs
+ntfs-3g
+gptfdisk
+parted
+os-prober
+syslinux
+
+# Network
+networkmanager
+network-manager-applet
+modemmanager
+openssh
+bluez
+bluez-utils
+
+# Audio
+pipewire
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
+
+# Plasma 6
+plasma-desktop
+plasma-workspace
+plasma-nm
+plasma-pa
+plasma-systemmonitor
+plasma-x11-session
+sddm
+sddm-kcm
+polkit
+polkit-kde-agent
+dolphin
+konsole
+kate
+spectacle
+gwenview
+okular
+ark
+kcalc
+discover
+packagekit-qt6
+xdg-desktop-portal-kde
+bluedevil
+powerdevil
+drkonqi
+kdegraphics-thumbnailers
+ffmpegthumbs
+
+# Desktop session
+xorg-server
+xorg-xinit
+xorg-xrandr
+xorg-xwayland
+
+# Applications
+firefox
+vlc
+htop
+btop
+nano
+curl
+wget
+git
+
+# Fonts
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-dejavu
+
+# Installer
+calamares
+kpmcore
+plymouth
+sudo
+python-pyqt6
+arch-install-scripts
+
+# Live utilities
+rsync
+cpio
+partclone
+squashfs-tools
+usbutils
+pciutils
+smartmontools

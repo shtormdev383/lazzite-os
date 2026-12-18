@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LAZZITE Welcome
+Exec=/usr/local/bin/lazzite-live-welcome
+Icon=lazzite
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

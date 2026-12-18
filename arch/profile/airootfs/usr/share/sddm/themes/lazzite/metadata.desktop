@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=LAZZITE
+Description=LAZZITE OS SDDM theme
+Author=LAZZITE OS Project
+Type=sddm-theme
+MainScript=Main.qml
+Theme-Id=lazzite
+Theme-API=2.0

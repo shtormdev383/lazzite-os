@@ -2,6 +2,14 @@
 
 **FAST. CLEAN. YOURS.**
 
+## Arch Edition
+
+The new Arch Linux edition is maintained separately under [`arch/`](arch/).
+It does not replace or modify the existing Debian 13 build. The current
+Arch Edition profile targets x86_64, KDE Plasma 6, X11, SDDM, GRUB,
+Calamares, and archiso. Build instructions and known limitations are in
+[`arch/README.md`](arch/README.md).
+
 LAZZITE OS is a lightweight AMD64 Linux distribution based on Debian 13
 (Trixie) with KDE Plasma. It uses Debian's kernel, package management, and
 live-build infrastructure rather than maintaining custom system components.

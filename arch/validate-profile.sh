@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+PROFILE_DIR="$ROOT_DIR/arch/profile"
+
+required_files=(
+  "$PROFILE_DIR/profiledef.sh"
+  "$PROFILE_DIR/pacman.conf"
+  "$PROFILE_DIR/packages.x86_64"
+  "$PROFILE_DIR/grub/grub.cfg"
+  "$PROFILE_DIR/syslinux/syslinux.cfg"
+  "$PROFILE_DIR/efiboot/loader/entries/01-lazzite.conf"
+  "$PROFILE_DIR/airootfs/etc/os-release"
+  "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-lazzite.conf"
+  "$PROFILE_DIR/airootfs/root/customize_airootfs.sh"
+  "$PROFILE_DIR/airootfs/etc/calamares/settings.conf"
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/unpackfs.conf"
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/partition.conf"
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/bootloader.conf"
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/packages.conf"
+  "$PROFILE_DIR/airootfs/etc/pacman.conf"
+  "$PROFILE_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/lazzite.svg"
+  "$PROFILE_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/lazzite-installer.svg"
+)
+
+for file in "${required_files[@]}"; do
+  if [ ! -f "$file" ]; then
+    printf 'Error: missing required profile file: %s\n' "$file" >&2
+    exit 1
+  fi
+done
+
+bash -n "$ROOT_DIR/arch/build-iso.sh"
+bash -n "$PROFILE_DIR/airootfs/root/customize_airootfs.sh"
+
+required_packages=(
+  base linux linux-firmware mkinitcpio-archiso grub efibootmgr
+  networkmanager bluez pipewire plasma-desktop plasma-x11-session sddm xorg-server
+  dolphin konsole firefox vlc calamares kpmcore plymouth sudo python-pyqt6
+  arch-install-scripts
+)
+
+for package in "${required_packages[@]}"; do
+  if ! grep -Fxq "$package" "$PROFILE_DIR/packages.x86_64"; then
+    printf 'Error: required package is missing from packages.x86_64: %s\n' "$package" >&2
+    exit 1
+  fi
+done
+
+if grep -Eq '^[[:space:]]*(mkfs|wipefs|fdisk|sfdisk|sgdisk|parted)[[:space:]]' \
+  "$ROOT_DIR/arch/build-iso.sh" "$PROFILE_DIR"/*.sh 2>/dev/null; then
+  printf 'Error: the build profile contains a host disk operation.\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'bootmodes=(' "$PROFILE_DIR/profiledef.sh"; then
+  printf 'Error: profiledef.sh does not define bootmodes.\n' >&2
+  exit 1
+fi
+
+for bootmode in 'bios.syslinux' 'uefi.grub'; do
+  if ! grep -Fq "$bootmode" "$PROFILE_DIR/profiledef.sh"; then
+    printf 'Error: missing boot mode: %s\n' "$bootmode" >&2
+    exit 1
+  fi
+done
+
+if grep -Eq 'bios\.syslinux\.(mbr|eltorito)|uefi-(x64|ia32)\.grub' "$PROFILE_DIR/profiledef.sh"; then
+  printf 'Error: profile uses deprecated archiso bootmode identifiers.\n' >&2
+  exit 1
+fi
+
+if grep -Eq '^[[:space:]]*lazzite-[a-z-]+[[:space:]]*$' "$PROFILE_DIR/packages.x86_64"; then
+  printf 'Error: profile references a LAZZITE package that is not available in a configured repository.\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'SigLevel = Required DatabaseRequired' "$PROFILE_DIR/pacman.conf"; then
+  printf 'Error: LAZZITE build repository must require package and database signatures.\n' >&2
+  exit 1
+fi
+
+printf 'LAZZITE Arch profile validation passed.\n'

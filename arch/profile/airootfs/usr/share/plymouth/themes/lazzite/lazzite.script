@@ -1,0 +1,18 @@
+Window.SetBackgroundTopColor(0.031, 0.047, 0.094);
+Window.SetBackgroundBottomColor(0.063, 0.102, 0.188);
+
+logo_image = Image.Text("LAZZITE", 0.898, 0.914, 0.941);
+logo_sprite = Sprite(logo_image);
+logo_sprite.SetPosition(
+  (Window.GetWidth() - logo_image.GetWidth()) / 2,
+  (Window.GetHeight() - logo_image.GetHeight()) / 2,
+  10000
+);
+
+tagline_image = Image.Text("FAST. CLEAN. YOURS.", 0.341, 0.863, 0.718);
+tagline_sprite = Sprite(tagline_image);
+tagline_sprite.SetPosition(
+  (Window.GetWidth() - tagline_image.GetWidth()) / 2,
+  (Window.GetHeight() / 2) + 70,
+  10000
+);

@@ -1,0 +1,13 @@
+NAME="LAZZITE OS"
+PRETTY_NAME="LAZZITE OS Arch Edition Beta 0.1"
+ID=lazzite
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;87;220;183"
+HOME_URL="https://github.com/shtormdev383/lazzite-os"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+SUPPORT_URL="https://github.com/shtormdev383/lazzite-os/issues"
+BUG_REPORT_URL="https://github.com/shtormdev383/lazzite-os/issues"
+LOGO=lazzite
+VARIANT="Arch Edition"
+VARIANT_ID=arch

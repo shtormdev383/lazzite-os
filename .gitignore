@@ -12,3 +12,8 @@
 /build/live-image-amd64.hybrid.iso
 /build/*.log
 /dist/*.iso
+/dist/*.sha256
+/arch/work/
+/packages/**/*.pkg.tar.zst
+__pycache__/
+*.py[cod]
