@@ -38,7 +38,9 @@ jobs:
           set -e
           useradd -m -G wheel lazzite-builder
           mkdir -p /tmp/lazzite-repo /tmp/calamares-aur
+          mkdir -p arch/work dist
           chown -R lazzite-builder:lazzite-builder /tmp/lazzite-repo /tmp/calamares-aur
+          chown -R lazzite-builder:lazzite-builder arch/work dist
           chown -R lazzite-builder:lazzite-builder arch/profile/airootfs/etc/calamares
           printf 'lazzite-builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' >/etc/sudoers.d/lazzite-builder
           chmod 0440 /etc/sudoers.d/lazzite-builder
@@ -59,6 +61,9 @@ jobs:
             >arch/profile/airootfs/usr/share/pacman/keyrings/lazzite-trusted
           pacman-key --add arch/profile/airootfs/usr/share/pacman/keyrings/lazzite.gpg
           pacman-key --lsign-key "$key_fingerprint"
+          mkdir -m 0700 /tmp/lazzite-pacman-gnupg
+          cp -a /etc/pacman.d/gnupg/. /tmp/lazzite-pacman-gnupg/
+          chown -R lazzite-builder:lazzite-builder /tmp/lazzite-pacman-gnupg
           echo "LAZZITE_REPO_KEY=$key_fingerprint" >>"$GITHUB_ENV"
           echo "GNUPGHOME=/tmp/lazzite-gnupg" >>"$GITHUB_ENV"
 
@@ -85,6 +90,7 @@ jobs:
       - name: Build ISO
         env:
           LAZZITE_CALAMARES_AUR_DIR: /tmp/calamares-aur/src
+          LAZZITE_BUILD_USER: lazzite-builder
         run: bash arch/build-iso.sh
 
       - name: Verify ISO metadata

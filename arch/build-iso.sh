@@ -82,7 +82,28 @@ build_local_package "$LAZZITE_CALAMARES_AUR_DIR" calamares
 repo-add --sign --key "$LAZZITE_REPO_KEY" "$REPO_DIR/lazzite.db.tar.zst" "$REPO_DIR"/*.pkg.tar.zst
 
 printf 'Building LAZZITE Arch ISO...\n'
-mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$PROFILE_DIR"
+if [ -n "${LAZZITE_BUILD_USER:-}" ]; then
+  if [ "$(id -u)" -ne 0 ] || ! id "$LAZZITE_BUILD_USER" >/dev/null 2>&1; then
+    printf 'Error: LAZZITE_BUILD_USER requires root invocation and an existing unprivileged build user.\n' >&2
+    exit 1
+  fi
+  if [ -L "$OUT_DIR" ] || [ -n "$(find "$OUT_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+    printf 'Error: refusing to change ownership of a symlink or non-empty output directory: %s\n' "$OUT_DIR" >&2
+    exit 1
+  fi
+  if [ ! -d /tmp/lazzite-pacman-gnupg ]; then
+    printf 'Error: the build-user pacman keyring is missing.\n' >&2
+    exit 1
+  fi
+  build_pacman_conf="$(mktemp /tmp/lazzite-build-pacman.XXXXXX)"
+  sed '/^\[options\]/a GPGDir = /tmp/lazzite-pacman-gnupg' "$PROFILE_DIR/pacman.conf" > "$build_pacman_conf"
+  chmod 0644 "$build_pacman_conf"
+  chown "$LAZZITE_BUILD_USER:$LAZZITE_BUILD_USER" "$WORK_DIR" "$OUT_DIR"
+  runuser -u "$LAZZITE_BUILD_USER" -- mkarchiso -C "$build_pacman_conf" -v -w "$WORK_DIR" -o "$OUT_DIR" "$PROFILE_DIR"
+  rm -f "$build_pacman_conf"
+else
+  mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$PROFILE_DIR"
+fi
 
 if [ ! -s "$OUTPUT_ISO" ]; then
   printf 'Error: mkarchiso did not create an ISO.\n' >&2
