@@ -11,8 +11,7 @@ printf 'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch\n
   >/etc/pacman.d/mirrorlist
 pacman-key --init
 pacman-key --populate archlinux
-pacman -Syy --noconfirm
-pacman -S --needed --noconfirm \
+pacman -Syyuu --needed --noconfirm \
   archiso grub syslinux git base-devel sudo file dosfstools mtools \
   xorriso squashfs-tools
 
