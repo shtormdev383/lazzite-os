@@ -33,10 +33,15 @@ jobs:
           pacman -Syy --noconfirm
           pacman -S --needed --noconfirm archiso grub syslinux git base-devel sudo file dosfstools mtools xorriso squashfs-tools libcap
           setcap cap_setuid,cap_setfcap+ep /usr/bin/newuidmap
+          setcap cap_setgid,cap_setfcap+ep /usr/bin/newgidmap
           newuidmap_caps="$(getcap /usr/bin/newuidmap)"
+          newgidmap_caps="$(getcap /usr/bin/newgidmap)"
           printf '%s\n' "$newuidmap_caps"
+          printf '%s\n' "$newgidmap_caps"
           grep -q 'cap_setuid' <<<"$newuidmap_caps"
           grep -q 'cap_setfcap' <<<"$newuidmap_caps"
+          grep -q 'cap_setgid' <<<"$newgidmap_caps"
+          grep -q 'cap_setfcap' <<<"$newgidmap_caps"
 
       - name: Create unprivileged package builder
         run: |
