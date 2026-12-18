@@ -31,7 +31,7 @@ jobs:
           pacman-key --init
           pacman-key --populate archlinux
           pacman -Syy --noconfirm
-          pacman -S --needed --noconfirm archiso git base-devel sudo file dosfstools mtools xorriso squashfs-tools
+          pacman -S --needed --noconfirm archiso grub syslinux git base-devel sudo file dosfstools mtools xorriso squashfs-tools
 
       - name: Create unprivileged package builder
         run: |

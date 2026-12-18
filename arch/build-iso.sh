@@ -55,11 +55,12 @@ run_makepkg() {
 
 build_local_package() {
   local package_dir="$1"
+  local package_name="$2"
   local package_file
   run_makepkg "$package_dir"
-  package_file="$(find "$package_dir" -maxdepth 1 -type f -name '*.pkg.tar.zst' -printf '%f\n' | sort | tail -n 1)"
+  package_file="$(find "$package_dir" -maxdepth 1 -type f -name "$package_name-[0-9]*-x86_64.pkg.tar.zst" -printf '%f\n' | sort | tail -n 1)"
   if [ -z "$package_file" ]; then
-    printf 'Error: makepkg did not create a package in %s\n' "$package_dir" >&2
+    printf 'Error: makepkg did not create the %s package in %s\n' "$package_name" "$package_dir" >&2
     exit 1
   fi
   gpg --batch --yes --local-user "$LAZZITE_REPO_KEY" \
@@ -77,7 +78,7 @@ if [ -z "${LAZZITE_CALAMARES_AUR_DIR:-}" ] || [ ! -f "$LAZZITE_CALAMARES_AUR_DIR
   exit 1
 fi
 
-build_local_package "$LAZZITE_CALAMARES_AUR_DIR"
+build_local_package "$LAZZITE_CALAMARES_AUR_DIR" calamares
 repo-add --sign --key "$LAZZITE_REPO_KEY" "$REPO_DIR/lazzite.db.tar.zst" "$REPO_DIR"/*.pkg.tar.zst
 
 printf 'Building LAZZITE Arch ISO...\n'
