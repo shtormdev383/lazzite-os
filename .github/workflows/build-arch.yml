@@ -62,9 +62,9 @@ jobs:
           set -e
           useradd -m -G wheel lazzite-builder
           mkdir -p /tmp/lazzite-repo /tmp/calamares-aur
-          mkdir -p arch/work dist
+          mkdir -p /tmp/lazzite-work dist
           chown -R lazzite-builder:lazzite-builder /tmp/lazzite-repo /tmp/calamares-aur
-          chown -R lazzite-builder:lazzite-builder arch/work
+          chown -R lazzite-builder:lazzite-builder /tmp/lazzite-work
           if find dist -mindepth 1 -maxdepth 1 ! -name '.gitkeep' -print -quit | grep -q .; then
             echo 'Error: dist contains unexpected files.' >&2
             exit 1
@@ -125,6 +125,7 @@ jobs:
         env:
           LAZZITE_CALAMARES_AUR_DIR: /tmp/calamares-aur/src
           LAZZITE_BUILD_USER: lazzite-builder
+          LAZZITE_WORK_DIR: /tmp/lazzite-work
         run: bash arch/build-iso.sh
 
       - name: Verify ISO metadata

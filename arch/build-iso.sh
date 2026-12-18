@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE_DIR="$ROOT_DIR/arch/profile"
-WORK_DIR="$ROOT_DIR/arch/work"
+WORK_DIR="${LAZZITE_WORK_DIR:-$ROOT_DIR/arch/work}"
 OUT_DIR="$ROOT_DIR/dist"
 REPO_DIR="/tmp/lazzite-repo"
 bash "$ROOT_DIR/arch/validate-profile.sh"
