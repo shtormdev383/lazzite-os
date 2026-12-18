@@ -38,14 +38,14 @@ jobs:
             echo 'Error: refusing nested pacstrap namespaces unless the container root is already private.' >&2
             exit 1
           fi
-          pacstrap_common=/usr/share/arch-install-scripts/common
+          pacstrap_script="$(command -v pacstrap)"
           mount_unshare='mount_unshare="$pid_unshare --mount --map-auto --map-root-user --setuid 0 --setgid 0"'
-          if ! grep -Fqx "$mount_unshare" "$pacstrap_common"; then
+          if ! grep -Fqx "$mount_unshare" "$pacstrap_script"; then
             echo 'Error: unexpected arch-install-scripts mount namespace definition.' >&2
             exit 1
           fi
-          sed -i 's|^mount_unshare="$pid_unshare --mount |mount_unshare="$pid_unshare --propagation unchanged --mount |' "$pacstrap_common"
-          grep -Fqx 'mount_unshare="$pid_unshare --propagation unchanged --mount --map-auto --map-root-user --setuid 0 --setgid 0"' "$pacstrap_common"
+          sed -i 's|^mount_unshare="$pid_unshare --mount |mount_unshare="$pid_unshare --propagation unchanged --mount |' "$pacstrap_script"
+          grep -Fqx 'mount_unshare="$pid_unshare --propagation unchanged --mount --map-auto --map-root-user --setuid 0 --setgid 0"' "$pacstrap_script"
           setcap cap_setuid,cap_setfcap+ep /usr/bin/newuidmap
           setcap cap_setgid,cap_setfcap+ep /usr/bin/newgidmap
           newuidmap_caps="$(getcap /usr/bin/newuidmap)"
