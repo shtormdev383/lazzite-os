@@ -7,18 +7,31 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 WORKSPACE=/workspace
-printf 'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch\n' \
-  >/etc/pacman.d/mirrorlist
+install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.d/mirrorlist
+if grep -Eq '^[[:space:]]*ParallelDownloads[[:space:]]*=' /etc/pacman.conf; then
+  sed -i 's/^[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 1/' \
+    /etc/pacman.conf
+else
+  sed -i '/^\[options\]/a ParallelDownloads = 1' /etc/pacman.conf
+fi
+if ! grep -Eq '^[[:space:]]*DisableDownloadTimeout([[:space:]]|$)' /etc/pacman.conf; then
+  sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
+fi
 pacman-key --init
 pacman-key --populate archlinux
 pacman -Syyuu --needed --noconfirm \
-  archiso grub syslinux git base-devel sudo file dosfstools mtools \
+  archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
   xorriso squashfs-tools
+
+download_command='/usr/bin/curl --retry 5 --retry-connrefused --retry-delay 2 --speed-limit 1 --speed-time 60 --connect-timeout 30 --location --fail --output %o %u'
+if ! grep -Fq 'XferCommand =' /etc/pacman.conf; then
+  sed -i "/^\[options\]/a XferCommand = $download_command" /etc/pacman.conf
+fi
 
 grep -F -q 'NAME="Arch Linux"' /etc/os-release
 [ "$(uname -m)" = x86_64 ]
 bash "$WORKSPACE/arch/validate-profile.sh"
-for tool in mkarchiso pacman makepkg repo-add sha256sum xorriso mksquashfs; do
+for tool in mkarchiso pacman makepkg repo-add sha256sum xorriso mksquashfs curl; do
   command -v "$tool" >/dev/null || {
     printf 'Error: required Arch build tool is missing: %s\n' "$tool" >&2
     exit 1

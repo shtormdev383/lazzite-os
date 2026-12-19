@@ -10,6 +10,7 @@ required_files=(
   "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"
   "$ROOT_DIR/arch/verify-live-image.sh"
   "$ROOT_DIR/arch/build-iso.sh"
+  "$ROOT_DIR/arch/archive-mirrorlist"
   "$ROOT_DIR/arch/INSTALLATION.md"
   "$PROFILE_DIR/profiledef.sh"
   "$PROFILE_DIR/pacman.conf"
@@ -152,6 +153,33 @@ fi
 
 if ! grep -Fq 'SigLevel = Required DatabaseRequired' "$PROFILE_DIR/pacman.conf"; then
   printf 'Error: LAZZITE build repository must require package and database signatures.\n' >&2
+  exit 1
+fi
+for setting in \
+  'DisableDownloadTimeout' \
+  'ParallelDownloads = 1' \
+  'XferCommand = /usr/bin/curl --retry 5 --retry-connrefused --retry-delay 2 --speed-limit 1 --speed-time 60 --connect-timeout 30 --location --fail --output %o %u'
+do
+  if ! grep -Fxq "$setting" "$PROFILE_DIR/pacman.conf"; then
+    printf 'Error: pacman download resilience setting is missing: %s\n' "$setting" >&2
+    exit 1
+  fi
+done
+for mirror in \
+  'Server = https://umea.archive.pkgbuild.com/repos/2026/10/02/$repo/os/$arch' \
+  'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch'
+do
+  if ! grep -Fxq "$mirror" "$ROOT_DIR/arch/archive-mirrorlist"; then
+    printf 'Error: official Arch snapshot mirror is missing: %s\n' "$mirror" >&2
+    exit 1
+  fi
+done
+if ! grep -Fq 'install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.d/mirrorlist' \
+  "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'pacman -Syyuu --needed --noconfirm' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'XferCommand = $download_command' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'curl' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
+  printf 'Error: bootstrap must use the pinned mirror list and force-sync its databases.\n' >&2
   exit 1
 fi
 

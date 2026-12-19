@@ -107,4 +107,9 @@ if ! visudo -c -f "$sudoers_file"; then
   exit 1
 fi
 
-printf 'Verified live X11 session, Xorg, SDDM defaults and Calamares files.\n'
+if ! chroot "$airootfs" /usr/bin/calamares --version; then
+  printf 'Error: Calamares is present but failed its in-image startup check.\n' >&2
+  exit 1
+fi
+
+printf 'Verified live X11 session, Xorg, SDDM defaults and Calamares startup.\n'

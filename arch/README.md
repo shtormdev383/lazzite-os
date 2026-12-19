@@ -64,3 +64,7 @@ Manager must remain untouched.
 - The build uses the 2026-10-02 Arch Linux Archive snapshot. Updates to newer
   Plasma releases may remove the separate X11 session package; do not assume
   X11 remains available after changing the pinned package set.
+- The snapshot is served from the official Umeå archive mirror with the
+  official archive host as fallback. Pacman downloads are serialized, its
+  low-speed timeout is disabled, and the external curl downloader retries
+  transient/slow transfers without changing signature verification.
