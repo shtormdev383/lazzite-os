@@ -91,7 +91,13 @@ X11 session package.
 
 The build checks that the image contains Xorg, `startplasma-x11`, the X11
 session desktop file, SDDM's X11 defaults, and Calamares configuration.
-Successful ISO creation does not prove that SDDM, Calamares, partition
-detection, or bootloader installation works on real hardware. Perform those
-checks in VirtualBox with disposable BIOS and UEFI VMs before treating this
-beta as ready for general installation.
+It also checks the installed Calamares package record and files, the
+Calamares executable's linked libraries, and the Qt XCB platform plugin.
+The build verifier does not launch Calamares from its headless chroot because
+the application initializes Qt's GUI before processing command-line options.
+Boot the ISO into the Live Plasma X11 session in a disposable VirtualBox VM
+and launch `/usr/local/bin/calamares-install-lazzite` to verify the real GUI
+startup. Successful ISO creation does not prove that SDDM, Calamares,
+partition detection, or bootloader installation works on real hardware.
+Perform installation checks only in disposable BIOS and UEFI VMs before
+treating this beta as ready for general installation.

@@ -12,6 +12,9 @@ required_paths=(
   usr/bin/startplasma-x11
   usr/share/xsessions/plasmax11.desktop
   usr/bin/calamares
+  usr/bin/ldd
+  usr/bin/pacman
+  usr/lib/qt6/plugins/platforms/libqxcb.so
   home/liveuser
   etc/sddm.conf.d/10-lazzite.conf
   etc/calamares/modules/displaymanager.conf
@@ -107,9 +110,35 @@ if ! visudo -c -f "$sudoers_file"; then
   exit 1
 fi
 
-if ! chroot "$airootfs" /usr/bin/calamares --version; then
-  printf 'Error: Calamares is present but failed its in-image startup check.\n' >&2
+package_record="$(chroot "$airootfs" /usr/bin/pacman -Q calamares 2>&1)" || {
+  printf 'Error: Calamares is not registered as an installed package.\n' >&2
+  printf '%s\n' "$package_record" >&2
+  exit 1
+}
+printf 'Verified installed package: %s\n' "$package_record"
+
+package_files="$(chroot "$airootfs" /usr/bin/pacman -Qk calamares 2>&1)" || {
+  printf 'Error: pacman could not validate the installed Calamares package files.\n' >&2
+  printf '%s\n' "$package_files" >&2
+  exit 1
+}
+if grep -Eq '[1-9][0-9]* missing files?' <<<"$package_files"; then
+  printf 'Error: Calamares package files are missing from the live root.\n' >&2
+  printf '%s\n' "$package_files" >&2
   exit 1
 fi
 
-printf 'Verified live X11 session, Xorg, SDDM defaults and Calamares startup.\n'
+for runtime_file in /usr/bin/calamares /usr/lib/qt6/plugins/platforms/libqxcb.so; do
+  if ! dependencies="$(chroot "$airootfs" /usr/bin/ldd "$runtime_file" 2>&1)"; then
+    printf 'Error: unable to inspect dynamic dependencies for %s.\n' "$runtime_file" >&2
+    printf '%s\n' "$dependencies" >&2
+    exit 1
+  fi
+  if grep -Fq 'not found' <<<"$dependencies"; then
+    printf 'Error: unresolved dynamic dependencies for %s.\n' "$runtime_file" >&2
+    printf '%s\n' "$dependencies" >&2
+    exit 1
+  fi
+done
+
+printf 'Verified live X11 session, SDDM defaults, Calamares package files, Qt XCB plugin, and linked libraries.\n'

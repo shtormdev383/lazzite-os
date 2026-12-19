@@ -81,6 +81,18 @@ if ! grep -Fq 'sudo -n /usr/bin/calamares -d' \
   printf 'Error: Calamares launcher must use non-interactive, passwordless sudo.\n' >&2
   exit 1
 fi
+if grep -Fq 'calamares --version' "$ROOT_DIR/arch/verify-live-image.sh"; then
+  printf 'Error: do not launch the Qt GUI binary from the headless image verifier.\n' >&2
+  exit 1
+fi
+for check in '/usr/bin/pacman -Q calamares' '/usr/bin/pacman -Qk calamares' \
+  '/usr/bin/ldd' 'libqxcb.so'
+do
+  if ! grep -Fq "$check" "$ROOT_DIR/arch/verify-live-image.sh"; then
+    printf 'Error: Calamares image verification is missing: %s\n' "$check" >&2
+    exit 1
+  fi
+done
 
 if ! grep -Fq 'doAutologin: false' "$PROFILE_DIR/airootfs/etc/calamares/modules/users.conf"; then
   printf 'Error: installed systems must not enable autologin by default.\n' >&2
