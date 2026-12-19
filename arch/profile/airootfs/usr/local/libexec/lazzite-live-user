@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+passwd --lock root
+
+if [ ! -d /home/liveuser ]; then
+  printf 'Error: the Live home directory is missing.\n' >&2
+  exit 1
+fi
+
+if getent passwd liveuser >/dev/null; then
+  uid="$(id -u liveuser)"
+  gid="$(id -g liveuser)"
+  home="$(getent passwd liveuser | cut -d: -f6)"
+  shell="$(getent passwd liveuser | cut -d: -f7)"
+  if [ "$uid" != 1000 ] || [ "$gid" != 1000 ] || [ "$home" != /home/liveuser ] || [ "$shell" != /bin/bash ]; then
+    printf 'Error: the existing liveuser account has unexpected settings.\n' >&2
+    exit 1
+  fi
+  usermod --append --groups wheel liveuser
+else
+  if getent passwd 1000 >/dev/null; then
+    printf 'Error: UID 1000 is already assigned before Live user creation.\n' >&2
+    exit 1
+  fi
+  if getent group liveuser >/dev/null; then
+    if [ "$(getent group liveuser | cut -d: -f3)" != 1000 ]; then
+      printf 'Error: the existing liveuser group does not have GID 1000.\n' >&2
+      exit 1
+    fi
+  else
+    if getent group 1000 >/dev/null; then
+      printf 'Error: GID 1000 is already assigned before Live user creation.\n' >&2
+      exit 1
+    fi
+    groupadd --gid 1000 liveuser
+  fi
+  if ! getent group wheel >/dev/null; then
+    groupadd wheel
+  fi
+  useradd --uid 1000 --gid liveuser --groups wheel \
+    --comment "LAZZITE Live User" \
+    --home-dir /home/liveuser --no-create-home --shell /bin/bash \
+    --password '!' liveuser
+fi

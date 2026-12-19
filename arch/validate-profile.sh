@@ -8,7 +8,9 @@ required_files=(
   "$ROOT_DIR/arch/build-iso-on-github-runner.sh"
   "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"
   "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"
+  "$ROOT_DIR/arch/verify-live-image.sh"
   "$ROOT_DIR/arch/build-iso.sh"
+  "$ROOT_DIR/arch/INSTALLATION.md"
   "$PROFILE_DIR/profiledef.sh"
   "$PROFILE_DIR/pacman.conf"
   "$PROFILE_DIR/packages.x86_64"
@@ -19,8 +21,13 @@ required_files=(
   "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-lazzite.conf"
   "$PROFILE_DIR/airootfs/etc/sysusers.d/lazzite-live.conf"
   "$PROFILE_DIR/airootfs/etc/systemd/system-generators/lazzite-live-services"
+  "$PROFILE_DIR/airootfs/etc/systemd/system/sddm.service.d/10-lazzite-live-user.conf"
+  "$PROFILE_DIR/airootfs/usr/lib/systemd/system/lazzite-live-user.service"
+  "$PROFILE_DIR/airootfs/usr/local/libexec/lazzite-live-user"
   "$PROFILE_DIR/airootfs/etc/sudoers.d/10-lazzite-live"
   "$PROFILE_DIR/airootfs/etc/calamares/settings.conf"
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/displaymanager.conf"
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/users.conf"
   "$PROFILE_DIR/airootfs/etc/calamares/modules/unpackfs.conf"
   "$PROFILE_DIR/airootfs/etc/calamares/modules/partition.conf"
   "$PROFILE_DIR/airootfs/etc/calamares/modules/bootloader.conf"
@@ -41,13 +48,71 @@ bash -n "$ROOT_DIR/arch/build-iso.sh"
 bash -n "$ROOT_DIR/arch/build-iso-on-github-runner.sh"
 bash -n "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"
 bash -n "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"
+bash -n "$ROOT_DIR/arch/verify-live-image.sh"
+bash -n "$PROFILE_DIR/airootfs/usr/local/libexec/lazzite-live-user"
 sh -n "$PROFILE_DIR/airootfs/etc/systemd/system-generators/lazzite-live-services"
+
+for setting in \
+  'DisplayServer=x11' \
+  'SessionDir=/usr/share/xsessions' \
+  'SessionDir=/usr/share/lazzite/disabled-wayland-sessions' \
+  'RememberLastSession=false' \
+  'User=liveuser' \
+  'Session=plasmax11'
+do
+  if ! grep -Fxq "$setting" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-lazzite.conf"; then
+    printf 'Error: SDDM config is missing X11/live default: %s\n' "$setting" >&2
+    exit 1
+  fi
+done
+
+if ! grep -Fq 'executable: /usr/bin/startplasma-x11' \
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/displaymanager.conf" ||
+  ! grep -Fq 'desktopFile: plasmax11' \
+  "$PROFILE_DIR/airootfs/etc/calamares/modules/displaymanager.conf"; then
+  printf 'Error: Calamares display-manager default must use the Plasma X11 executable.\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'sudo -n /usr/bin/calamares -d' \
+  "$PROFILE_DIR/airootfs/usr/local/bin/calamares-install-lazzite"; then
+  printf 'Error: Calamares launcher must use non-interactive, passwordless sudo.\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'doAutologin: false' "$PROFILE_DIR/airootfs/etc/calamares/modules/users.conf"; then
+  printf 'Error: installed systems must not enable autologin by default.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'setRootPassword: false' "$PROFILE_DIR/airootfs/etc/calamares/modules/users.conf"; then
+  printf 'Error: Calamares must leave the installed root account disabled by default.\n' >&2
+  exit 1
+fi
+cleanup_step="$(grep -n 'shellprocess@lazzite-cleanup' \
+  "$PROFILE_DIR/airootfs/etc/calamares/settings.conf" | cut -d: -f1)"
+users_step="$(grep -n '^[[:space:]]*-[[:space:]]*users$' \
+  "$PROFILE_DIR/airootfs/etc/calamares/settings.conf" | tail -n1 | cut -d: -f1)"
+if [ -z "$cleanup_step" ] || [ -z "$users_step" ] || [ "$cleanup_step" -ge "$users_step" ]; then
+  printf 'Error: live-only cleanup must run before Calamares creates the installed user.\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "useradd --uid 1000 --gid liveuser --groups wheel" \
+  "$PROFILE_DIR/airootfs/usr/local/libexec/lazzite-live-user" ||
+  ! grep -Fq -- "--password '!'" "$PROFILE_DIR/airootfs/usr/local/libexec/lazzite-live-user"; then
+  printf 'Error: Live user creation must use UID 1000 and a locked, unset password.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'passwd --lock root' "$PROFILE_DIR/airootfs/usr/local/libexec/lazzite-live-user"; then
+  printf 'Error: the Live root account must be locked during boot.\n' >&2
+  exit 1
+fi
 
 required_packages=(
   base linux linux-firmware mkinitcpio-archiso grub efibootmgr
-  networkmanager bluez pipewire plasma-desktop plasma-x11-session sddm xorg-server
+  networkmanager bluez pipewire plasma-desktop plasma-x11-session sddm xorg-server xorg-xinit
   dolphin konsole firefox vlc calamares kpmcore plymouth sudo python-pyqt6
-  arch-install-scripts
+  shadow arch-install-scripts
 )
 
 for package in "${required_packages[@]}"; do

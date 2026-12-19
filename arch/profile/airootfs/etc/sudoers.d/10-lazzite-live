@@ -1,4 +1,3 @@
 Defaults env_keep += "QT_QPA_PLATFORMTHEME"
 liveuser ALL=(ALL) NOPASSWD: /usr/bin/calamares
-liveuser ALL=(ALL) NOPASSWD: /usr/local/bin/calamares-install-lazzite
 %wheel ALL=(ALL) ALL

@@ -24,7 +24,27 @@ for tool in mkarchiso pacman makepkg repo-add sha256sum xorriso mksquashfs; do
     exit 1
   }
 done
-pacman -Si plasma-x11-session >/dev/null
+pacman -Si plasma-x11-session xorg-server xorg-xinit >/dev/null
+pacman -Si shadow >/dev/null
+
+generator_test_dir="$(mktemp -d /tmp/lazzite-live-generator.XXXXXX)"
+sh "$WORKSPACE/arch/profile/airootfs/etc/systemd/system-generators/lazzite-live-services" \
+  "$generator_test_dir"
+if [ "$(readlink "$generator_test_dir/multi-user.target.wants/lazzite-live-user.service")" \
+  != /usr/lib/systemd/system/lazzite-live-user.service ]; then
+  printf 'Error: the live-user systemd generator did not create its target link.\n' >&2
+  exit 1
+fi
+rm -f \
+  "$generator_test_dir/multi-user.target.wants/lazzite-live-user.service" \
+  "$generator_test_dir/multi-user.target.wants/NetworkManager.service" \
+  "$generator_test_dir/multi-user.target.wants/bluetooth.service" \
+  "$generator_test_dir/multi-user.target.wants/systemd-timesyncd.service" \
+  "$generator_test_dir/graphical.target.wants/sddm.service"
+rmdir \
+  "$generator_test_dir/multi-user.target.wants" \
+  "$generator_test_dir/graphical.target.wants" \
+  "$generator_test_dir"
 
 useradd -m -G wheel lazzite-builder
 printf 'lazzite-builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' \

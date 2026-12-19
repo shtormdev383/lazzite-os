@@ -3,6 +3,7 @@ set -eu
 
 normal_dir="$1"
 mkdir -p "$normal_dir/multi-user.target.wants" "$normal_dir/graphical.target.wants"
+ln -sfn /usr/lib/systemd/system/lazzite-live-user.service "$normal_dir/multi-user.target.wants/lazzite-live-user.service"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$normal_dir/multi-user.target.wants/NetworkManager.service"
 ln -sfn /usr/lib/systemd/system/bluetooth.service "$normal_dir/multi-user.target.wants/bluetooth.service"
 ln -sfn /usr/lib/systemd/system/systemd-timesyncd.service "$normal_dir/multi-user.target.wants/systemd-timesyncd.service"

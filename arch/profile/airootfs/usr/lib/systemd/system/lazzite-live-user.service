@@ -1,0 +1,9 @@
+[Unit]
+Description=Create the LAZZITE Live login user
+After=local-fs.target
+Before=sddm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/lazzite-live-user
+RemainAfterExit=yes

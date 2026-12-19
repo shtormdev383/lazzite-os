@@ -98,6 +98,7 @@ calamares
 kpmcore
 plymouth
 sudo
+shadow
 python-pyqt6
 arch-install-scripts
 

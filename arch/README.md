@@ -27,11 +27,11 @@ Required tools:
 - `xorriso`
 - `mksquashfs`
 
-The live account is created at boot through `systemd-sysusers`; a systemd
-generator activates the live services. This avoids a build-time chroot hook
-and lets the CI build run with the runner's default container security profile.
-The Calamares cleanup module removes these live-only settings from the installed
-system.
+The regular live account is created at boot by a dedicated systemd service; a
+systemd generator activates it before SDDM and starts the other live services.
+The Live ISO autologs into Plasma X11.
+Calamares is explicitly configured to select the X11 session for installed
+systems, and its cleanup module removes the live-only autologin configuration.
 
 The build creates:
 
@@ -39,6 +39,9 @@ The build creates:
 dist/LAZZITE-ARCH-BETA-0.1-x86_64.iso
 dist/LAZZITE-ARCH-BETA-0.1-x86_64.iso.sha256
 ```
+
+See [INSTALLATION.md](INSTALLATION.md) for Live credentials, installation,
+X11 verification, and authorization troubleshooting.
 
 ## Safety
 
@@ -53,11 +56,11 @@ Manager must remain untouched.
 ## Known limitations
 
 - Calamares is sourced from AUR and requires a reproducible package/build policy.
-- The Calamares sequence is beta configuration and is not yet hardware-tested.
+- The Calamares sequence and first-boot session are beta configurations and
+  still require a disposable-VM installation test.
 - Dual boot, Secure Boot, encrypted installation, and post-install boot are unverified.
 - Plymouth package availability and initramfs integration require build-time validation.
 - NVIDIA proprietary driver support is not included in the default Beta profile.
-- The build uses the 2026-10-02 Arch Linux Archive snapshot because Arch's
-  newer Plasma 6.8 packages no longer provide the separate X11 session package.
-  The resulting installation must be fully upgraded with `pacman -Syu` before
-  normal use; current Plasma may then transition to Wayland-only.
+- The build uses the 2026-10-02 Arch Linux Archive snapshot. Updates to newer
+  Plasma releases may remove the separate X11 session package; do not assume
+  X11 remains available after changing the pinned package set.

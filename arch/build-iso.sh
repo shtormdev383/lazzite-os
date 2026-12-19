@@ -105,6 +105,8 @@ else
   mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$PROFILE_DIR"
 fi
 
+bash "$ROOT_DIR/arch/verify-live-image.sh" "$WORK_DIR/x86_64/airootfs"
+
 if [ ! -s "$OUTPUT_ISO" ]; then
   printf 'Error: mkarchiso did not create an ISO.\n' >&2
   exit 1

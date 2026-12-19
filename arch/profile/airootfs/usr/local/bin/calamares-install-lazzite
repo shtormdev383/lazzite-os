@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec sudo -E /usr/bin/calamares -d
+exec sudo -n /usr/bin/calamares -d
