@@ -156,7 +156,6 @@ if ! grep -Fq 'SigLevel = Required DatabaseRequired' "$PROFILE_DIR/pacman.conf";
   exit 1
 fi
 for setting in \
-  'DisableDownloadTimeout' \
   'ParallelDownloads = 1' \
   'XferCommand = /usr/bin/curl --retry 5 --retry-connrefused --retry-delay 2 --speed-limit 1 --speed-time 60 --connect-timeout 30 --location --fail --output %o %u'
 do
@@ -176,10 +175,13 @@ do
 done
 if ! grep -Fq 'install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.d/mirrorlist' \
   "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'for attempt in 1 2 3; do' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'pacman -Syyuu --needed --noconfirm' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'bootstrap package installation failed after three attempts' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'XferCommand = $download_command' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'curl' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
-  printf 'Error: bootstrap must use the pinned mirror list and force-sync its databases.\n' >&2
+  printf 'Error: bootstrap must use pinned mirrors, force-sync databases and retry boundedly.\n' >&2
   exit 1
 fi
 

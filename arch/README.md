@@ -65,6 +65,7 @@ Manager must remain untouched.
   Plasma releases may remove the separate X11 session package; do not assume
   X11 remains available after changing the pinned package set.
 - The snapshot is served from the official Umeå archive mirror with the
-  official archive host as fallback. Pacman downloads are serialized, its
-  low-speed timeout is disabled, and the external curl downloader retries
-  transient/slow transfers without changing signature verification.
+  official archive host as fallback. Pacman downloads are serialized; the
+  bootstrap transaction retries three times, while later package downloads
+  use curl retries and a bounded low-speed timeout. Signature verification
+  remains enabled throughout.
