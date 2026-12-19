@@ -179,6 +179,8 @@ if ! grep -Fq 'install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.
   ! grep -Fq 'pacman -Syyuu --needed --noconfirm' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'bootstrap package installation failed after three attempts' \
     "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq "grep -Eq '^[[:space:]]*XferCommand[[:space:]]*=' /etc/pacman.conf" \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'XferCommand = $download_command' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'curl' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
   printf 'Error: bootstrap must use pinned mirrors, force-sync databases and retry boundedly.\n' >&2

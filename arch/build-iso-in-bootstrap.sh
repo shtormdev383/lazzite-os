@@ -32,7 +32,7 @@ for attempt in 1 2 3; do
 done
 
 download_command='/usr/bin/curl --retry 5 --retry-connrefused --retry-delay 2 --speed-limit 1 --speed-time 60 --connect-timeout 30 --location --fail --output %o %u'
-if ! grep -Fq 'XferCommand =' /etc/pacman.conf; then
+if ! grep -Eq '^[[:space:]]*XferCommand[[:space:]]*=' /etc/pacman.conf; then
   sed -i "/^\[options\]/a XferCommand = $download_command" /etc/pacman.conf
 fi
 command -v curl >/dev/null || {
