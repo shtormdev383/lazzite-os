@@ -64,8 +64,8 @@ Manager must remain untouched.
 - The build uses the 2026-10-02 Arch Linux Archive snapshot. Updates to newer
   Plasma releases may remove the separate X11 session package; do not assume
   X11 remains available after changing the pinned package set.
-- The snapshot is served from the official Umeå archive mirror with the
-  official archive host as fallback. Pacman downloads are serialized; the
-  bootstrap transaction retries three times, while later package downloads
-  use curl retries and a bounded low-speed timeout. Signature verification
-  remains enabled throughout.
+- The pinned snapshot uses the canonical Arch Linux Archive endpoint. The
+  Umeå archive mirror returned 404 for required snapshot packages and is not
+  used. Pacman uses bounded curl retries/timeouts, and its package cache is
+  restored across GitHub Actions runs; package and bootstrap signatures are
+  still verified.

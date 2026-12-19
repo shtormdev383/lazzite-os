@@ -13,6 +13,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
 
     permissions:
       contents: read
@@ -21,10 +22,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Restore Arch build caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/lazzite-arch-bootstrap-cache
+            ${{ runner.temp }}/lazzite-arch-pacman-cache
+          key: lazzite-arch-${{ runner.os }}-2026.10.02-2026.12.01-${{ hashFiles('arch/profile/packages.x86_64') }}
+          restore-keys: |
+            lazzite-arch-${{ runner.os }}-2026.10.02-2026.12.01-
+
       - name: Install bootstrap extractor
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y zstd
+          timeout 10m sudo apt-get update
+          timeout 10m sudo apt-get install --no-install-recommends -y zstd
 
       - name: Build ISO in isolated Arch root
         run: bash arch/build-iso-on-github-runner.sh

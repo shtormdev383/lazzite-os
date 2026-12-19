@@ -8,9 +8,10 @@ required_files=(
   "$ROOT_DIR/arch/build-iso-on-github-runner.sh"
   "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"
   "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"
+  "$ROOT_DIR/arch/archive-mirrorlist"
+  "$ROOT_DIR/.github/workflows/build-arch.yml"
   "$ROOT_DIR/arch/verify-live-image.sh"
   "$ROOT_DIR/arch/build-iso.sh"
-  "$ROOT_DIR/arch/archive-mirrorlist"
   "$ROOT_DIR/arch/INSTALLATION.md"
   "$PROFILE_DIR/profiledef.sh"
   "$PROFILE_DIR/pacman.conf"
@@ -156,34 +157,72 @@ if ! grep -Fq 'SigLevel = Required DatabaseRequired' "$PROFILE_DIR/pacman.conf";
   exit 1
 fi
 for setting in \
-  'ParallelDownloads = 1' \
-  'XferCommand = /usr/bin/curl --retry 5 --retry-connrefused --retry-delay 2 --speed-limit 1 --speed-time 60 --connect-timeout 30 --location --fail --output %o %u'
+  'ParallelDownloads = 5' \
+  'XferCommand = /usr/bin/curl --retry 4 --retry-connrefused --retry-max-time 900 --connect-timeout 30 --max-time 300 --speed-limit 1024 --speed-time 45 --location --fail --show-error --output %o %u'
 do
   if ! grep -Fxq "$setting" "$PROFILE_DIR/pacman.conf"; then
     printf 'Error: pacman download resilience setting is missing: %s\n' "$setting" >&2
     exit 1
   fi
 done
-for mirror in \
-  'Server = https://umea.archive.pkgbuild.com/repos/2026/10/02/$repo/os/$arch' \
-  'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch'
-do
-  if ! grep -Fxq "$mirror" "$ROOT_DIR/arch/archive-mirrorlist"; then
-    printf 'Error: official Arch snapshot mirror is missing: %s\n' "$mirror" >&2
-    exit 1
-  fi
-done
+if ! grep -Fxq 'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch' \
+  "$ROOT_DIR/arch/archive-mirrorlist" ||
+  grep -Fq 'umea.archive.pkgbuild.com' "$ROOT_DIR/arch/archive-mirrorlist"; then
+  printf 'Error: use the verified canonical Arch Archive URL; the Umeå mirror returned 404s.\n' >&2
+  exit 1
+fi
 if ! grep -Fq 'install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.d/mirrorlist' \
   "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'ParallelDownloads = 5' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'for attempt in 1 2 3; do' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
-  ! grep -Fq 'pacman -Syyuu --needed --noconfirm' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'timeout 10m pacman -Syyuu --needed --noconfirm' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'bootstrap package installation failed after three attempts' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'retry_delay=$((retry_delay * 2))' \
     "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq "grep -Eq '^[[:space:]]*XferCommand[[:space:]]*=' /etc/pacman.conf" \
     "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'XferCommand = $download_command' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'curl' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
   printf 'Error: bootstrap must use pinned mirrors, force-sync databases and retry boundedly.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'timeout-minutes: 60' "$ROOT_DIR/.github/workflows/build-arch.yml" ||
+  ! grep -Fq 'uses: actions/cache@v4' "$ROOT_DIR/.github/workflows/build-arch.yml" ||
+  ! grep -Fq 'lazzite-arch-pacman-cache' "$ROOT_DIR/.github/workflows/build-arch.yml" ||
+  ! grep -Fq 'mount --bind "$package_cache_dir" "$rootfs/var/cache/pacman/pkg"' \
+    "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"; then
+  printf 'Error: GitHub workflow must bound build time and preserve the package cache.\n' >&2
+  exit 1
+fi
+if ! grep -Fq -- '--connect-timeout 30 --max-time 600' \
+  "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq -- '--speed-limit 1024 --speed-time 45' \
+    "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'timeout 60s gpg' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'http.lowSpeedTime=45' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'http.connectTimeout=30' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'timeout 5m git -C "$calamares_dir"' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
+  printf 'Error: external downloads must have connection, total and low-speed limits.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'lazzite-arch-bootstrap-cache' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'lazzite-arch-pacman-cache' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'build-iso-in-mount-namespace.sh' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq '"$rootfs" "$GITHUB_WORKSPACE" "$package_cache_dir"' \
+    "$ROOT_DIR/arch/build-iso-on-github-runner.sh"; then
+  printf 'Error: bootstrap and package caches must be passed into the isolated build.\n' >&2
+  exit 1
+fi
+if grep -Fq 'Start-Sleep' \
+  "$ROOT_DIR/arch/build-iso-on-github-runner.sh" \
+  "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh" \
+  "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" \
+  "$ROOT_DIR/arch/build-iso.sh" \
+  "$ROOT_DIR/.github/workflows/build-arch.yml"; then
+  printf 'Error: an artificial PowerShell wait was found in the Arch build pipeline.\n' >&2
   exit 1
 fi
 

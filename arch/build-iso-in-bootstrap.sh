@@ -9,15 +9,16 @@ fi
 WORKSPACE=/workspace
 install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.d/mirrorlist
 if grep -Eq '^[[:space:]]*ParallelDownloads[[:space:]]*=' /etc/pacman.conf; then
-  sed -i 's/^[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 1/' \
+  sed -i 's/^[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 5/' \
     /etc/pacman.conf
 else
-  sed -i '/^\[options\]/a ParallelDownloads = 1' /etc/pacman.conf
+  sed -i '/^\[options\]/a ParallelDownloads = 5' /etc/pacman.conf
 fi
 pacman-key --init
 pacman-key --populate archlinux
+retry_delay=2
 for attempt in 1 2 3; do
-  if pacman -Syyuu --needed --noconfirm \
+  if timeout 10m pacman -Syyuu --needed --noconfirm \
     archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
     xorriso squashfs-tools; then
     break
@@ -26,12 +27,13 @@ for attempt in 1 2 3; do
     printf 'Error: bootstrap package installation failed after three attempts.\n' >&2
     exit 1
   fi
-  printf 'Warning: bootstrap package transaction failed (attempt %s/3); retrying.\n' \
-    "$attempt" >&2
-  sleep 5
+  printf 'Warning: bootstrap package transaction failed (attempt %s/3); retrying in %ss.\n' \
+    "$attempt" "$retry_delay" >&2
+  sleep "$retry_delay"
+  retry_delay=$((retry_delay * 2))
 done
 
-download_command='/usr/bin/curl --retry 5 --retry-connrefused --retry-delay 2 --speed-limit 1 --speed-time 60 --connect-timeout 30 --location --fail --output %o %u'
+download_command='/usr/bin/curl --retry 4 --retry-connrefused --retry-max-time 900 --connect-timeout 30 --max-time 300 --speed-limit 1024 --speed-time 45 --location --fail --show-error --output %o %u'
 if ! grep -Eq '^[[:space:]]*XferCommand[[:space:]]*=' /etc/pacman.conf; then
   sed -i "/^\[options\]/a XferCommand = $download_command" /etc/pacman.conf
 fi
@@ -94,13 +96,31 @@ pacman-key --add "$WORKSPACE/arch/profile/airootfs/usr/share/pacman/keyrings/laz
 pacman-key --lsign-key "$key_fingerprint"
 printf '%s\n' "$key_fingerprint" >/tmp/lazzite-repo-key
 
-mkdir -p /tmp/calamares-aur
-git clone --no-checkout https://aur.archlinux.org/calamares.git /tmp/calamares-aur/src
-git -C /tmp/calamares-aur/src fetch --depth 1 origin \
-  167151beb537c06cb75c8dbfd409799ba308bb66
-git -C /tmp/calamares-aur/src checkout --detach \
-  167151beb537c06cb75c8dbfd409799ba308bb66
-git -C /tmp/calamares-aur/src rev-parse HEAD \
+calamares_dir=/tmp/calamares-aur/src
+calamares_commit=167151beb537c06cb75c8dbfd409799ba308bb66
+mkdir -p "$calamares_dir"
+git -C "$calamares_dir" init
+git -C "$calamares_dir" remote add origin https://aur.archlinux.org/calamares.git
+retry_delay=2
+for attempt in 1 2 3; do
+  if timeout 5m git -C "$calamares_dir" \
+    -c http.connectTimeout=30 \
+    -c http.lowSpeedLimit=1024 \
+    -c http.lowSpeedTime=45 \
+    fetch --depth 1 origin "$calamares_commit"; then
+    break
+  fi
+  if [ "$attempt" -eq 3 ]; then
+    printf 'Error: could not fetch pinned Calamares source commit after three attempts.\n' >&2
+    exit 1
+  fi
+  printf 'Warning: Calamares source fetch failed (attempt %s/3); retrying in %ss.\n' \
+    "$attempt" "$retry_delay" >&2
+  sleep "$retry_delay"
+  retry_delay=$((retry_delay * 2))
+done
+git -C "$calamares_dir" checkout --detach FETCH_HEAD
+git -C "$calamares_dir" rev-parse HEAD \
   >"$WORKSPACE/calamares-source-commit.txt"
 
 chown -R lazzite-builder:lazzite-builder /tmp/calamares-aur

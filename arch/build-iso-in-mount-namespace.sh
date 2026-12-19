@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$EUID" -ne 0 ] || [ "$#" -ne 2 ]; then
-  printf 'Error: this helper must run as root with rootfs and workspace arguments.\n' >&2
+if [ "$EUID" -ne 0 ] || [ "$#" -ne 3 ]; then
+  printf 'Error: this helper must run as root with rootfs, workspace, and cache arguments.\n' >&2
   exit 1
 fi
 command -v pivot_root >/dev/null
 
 rootfs="$1"
 workspace="$2"
-if [ ! -x "$rootfs/bin/bash" ] || [ ! -d "$workspace" ]; then
-  printf 'Error: invalid Arch rootfs or workspace path.\n' >&2
+package_cache_dir="$3"
+if [ ! -x "$rootfs/bin/bash" ] || [ ! -d "$workspace" ] || [ ! -d "$package_cache_dir" ]; then
+  printf 'Error: invalid Arch rootfs, workspace, or package cache path.\n' >&2
   exit 1
 fi
 
@@ -27,6 +28,9 @@ cp /etc/resolv.conf "$rootfs/etc/resolv.conf"
 mkdir -p "$rootfs/workspace"
 mount --bind "$workspace" "$rootfs/workspace"
 mount --make-private "$rootfs/workspace"
+mkdir -p "$rootfs/var/cache/pacman/pkg"
+mount --bind "$package_cache_dir" "$rootfs/var/cache/pacman/pkg"
+mount --make-private "$rootfs/var/cache/pacman/pkg"
 
 mkdir -p "$rootfs/old-root"
 cd "$rootfs"
