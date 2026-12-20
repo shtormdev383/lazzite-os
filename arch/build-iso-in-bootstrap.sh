@@ -62,29 +62,6 @@ command -v curl >/dev/null || {
   exit 1
 }
 
-# Import the official SonicDE Arch repository key and pin its full fingerprint.
-sonicde_key=/tmp/sonicde-archlinux.asc
-sonicde_fingerprint=A85BB166B49A4C58C39125073B87898C73F11DF5
-curl --retry 4 --retry-connrefused --retry-max-time 900 --connect-timeout 30 \
-  --max-time 300 --speed-limit 1024 --speed-time 45 --location --fail --show-error \
-  --output "$sonicde_key" https://sonicde-arch.github.io/sonicde-archlinux.asc
-actual_sonicde_fingerprint="$(gpg --show-keys --with-colons "$sonicde_key" | \
-  awk -F: '$1 == "fpr" { print $10; exit }')"
-if [ "$actual_sonicde_fingerprint" != "$sonicde_fingerprint" ]; then
-  printf 'Error: SonicDE repository signing-key fingerprint mismatch.\n' >&2
-  exit 1
-fi
-pacman-key --add "$sonicde_key"
-pacman-key --lsign-key "$sonicde_fingerprint"
-if ! grep -Fq '[sonicde]' /etc/pacman.conf; then
-  cat >>/etc/pacman.conf <<'SONICDE_REPOSITORY'
-[sonicde]
-SigLevel = Required DatabaseOptional
-Server = https://sonicde-arch.github.io/$arch
-SONICDE_REPOSITORY
-fi
-pacman -Sy --needed --noconfirm
-
 grep -F -q 'NAME="Arch Linux"' /etc/os-release
 [ "$(uname -m)" = x86_64 ]
 bash "$WORKSPACE/arch/validate-profile.sh"
@@ -94,7 +71,7 @@ for tool in mkarchiso pacman makepkg repo-add sha256sum xorriso mksquashfs curl;
     exit 1
   }
 done
-pacman -Si sonicde-meta xorg-server xorg-xinit >/dev/null
+pacman -Si plasma-x11-session xorg-server xorg-xinit >/dev/null
 pacman -Si shadow >/dev/null
 
 generator_test_dir="$(mktemp -d /tmp/lazzite-live-generator.XXXXXX)"
@@ -123,10 +100,6 @@ chmod 0440 /etc/sudoers.d/lazzite-builder
 
 mkdir -m 0700 /tmp/lazzite-gnupg /tmp/lazzite-repo
 mkdir -p "$WORKSPACE/arch/profile/airootfs/usr/share/pacman/keyrings"
-pacman-key --export "$sonicde_fingerprint" \
-  >"$WORKSPACE/arch/profile/airootfs/usr/share/pacman/keyrings/sonicde.gpg"
-printf '%s:4:\n' "$sonicde_fingerprint" \
-  >"$WORKSPACE/arch/profile/airootfs/usr/share/pacman/keyrings/sonicde-trusted"
 gpg --homedir /tmp/lazzite-gnupg --batch --passphrase '' \
   --quick-generate-key "LAZZITE Build Repository <build@lazzite.invalid>" ed25519 sign 0
 key_fingerprint="$(gpg --homedir /tmp/lazzite-gnupg --with-colons \

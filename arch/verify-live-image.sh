@@ -10,14 +10,12 @@ airootfs="$1"
 required_paths=(
   usr/bin/Xorg
   usr/bin/startplasma-x11
-  usr/share/xsessions/sonicde.desktop
+  usr/share/xsessions/plasmax11.desktop
   usr/bin/calamares
   usr/bin/ldd
   usr/bin/pacman
   usr/lib/qt6/plugins/platforms/libqxcb.so
   home/liveuser
-  usr/share/pacman/keyrings/sonicde.gpg
-  usr/share/pacman/keyrings/sonicde-trusted
   etc/sddm.conf.d/10-lazzite.conf
   etc/calamares/modules/displaymanager.conf
   etc/calamares/modules/users.conf
@@ -78,9 +76,9 @@ if ! grep -Fq -- "--password '!'" "$airootfs/usr/local/libexec/lazzite-live-user
   exit 1
 fi
 
-session_file="$airootfs/usr/share/xsessions/sonicde.desktop"
+session_file="$airootfs/usr/share/xsessions/plasmax11.desktop"
 if ! grep -Eq '^(Exec|TryExec)=.*startplasma-x11([[:space:]]|$)' "$session_file"; then
-  printf 'Error: SonicDE X11 session file does not launch startplasma-x11.\n' >&2
+  printf 'Error: Plasma X11 session file does not launch startplasma-x11.\n' >&2
   exit 1
 fi
 
@@ -90,7 +88,7 @@ for setting in \
   'SessionDir=/usr/share/xsessions' \
   'SessionDir=/usr/share/lazzite/disabled-wayland-sessions' \
   'RememberLastSession=false' \
-  'Session=sonicde'
+  'Session=plasmax11'
 do
   if ! grep -Fxq "$setting" "$sddm_config"; then
     printf 'Error: SDDM X11 default is missing: %s\n' "$setting" >&2
@@ -143,11 +141,4 @@ for runtime_file in /usr/bin/calamares /usr/lib/qt6/plugins/platforms/libqxcb.so
   fi
 done
 
-sonicde_record="$(chroot "$airootfs" /usr/bin/pacman -Q sonicde-meta 2>&1)" || {
-  printf 'Error: SonicDE meta package is not registered as installed.\n' >&2
-  printf '%s\n' "$sonicde_record" >&2
-  exit 1
-}
-printf 'Verified desktop package: %s\n' "$sonicde_record"
-
-printf 'Verified live SonicDE X11 session, SDDM defaults, SonicDE keyring, Calamares package files, Qt XCB plugin, and linked libraries.\n'
+printf 'Verified live X11 session, SDDM defaults, Calamares package files, Qt XCB plugin, and linked libraries.\n'
