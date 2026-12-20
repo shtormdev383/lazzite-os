@@ -1,107 +1,75 @@
+<div align="center">
+
 # LAZZITE OS
 
-**FAST. CLEAN. YOURS.**
+### FAST. CLEAN. YOURS.
 
-## Arch Edition
+A Linux distribution project focused on a clean desktop experience, thoughtful defaults, and transparent development.
 
-The new Arch Linux edition is maintained separately under [`arch/`](arch/).
-It does not replace or modify the existing Debian 13 build. The current
-Arch Edition profile targets x86_64, KDE Plasma 6, X11, SDDM, GRUB,
-Calamares, and archiso. Build instructions and known limitations are in
-[`arch/README.md`](arch/README.md).
+![Debian](https://img.shields.io/badge/Debian-13%20Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)
+![Arch](https://img.shields.io/badge/Arch-Edition%20Beta-1793D1?style=flat-square&logo=archlinux&logoColor=white)
+![KDE Plasma](https://img.shields.io/badge/Desktop-KDE%20Plasma-1D99F3?style=flat-square&logo=kde&logoColor=white)
+![Architecture](https://img.shields.io/badge/Architecture-x86__64-informational?style=flat-square)
 
-LAZZITE OS is a lightweight AMD64 Linux distribution based on Debian 13
-(Trixie) with KDE Plasma. It uses Debian's kernel, package management, and
-live-build infrastructure rather than maintaining custom system components.
+</div>
 
-## Current status
+---
 
-The current build configuration adds LAZZITE boot and login artwork, a branded
-Plymouth splash, a first-run welcome app, default Plasma wallpapers, a dark
-green-accented color scheme, and branded ISO metadata. The package list also
-includes Firefox ESR, Kate, VLC, Plasma Discover, and the Debian Calamares
-installer framework/settings.
+## Editions
 
-Calamares uses Debian Trixie's packaged modules and live-media settings for
-language, keyboard, partitioning, users, filesystem copy, and GRUB setup. The
-LAZZITE configuration requires a confirmation before installation starts.
-This integration has not yet been built into or tested from an ISO; automatic
-and manual partitioning, UEFI/BIOS installation, Secure Boot, Windows
-dual-boot behavior, and post-install boot remain unverified. Do not use it to
-install on a computer until these tests pass.
+| Edition | Base | Desktop | Status |
+|---|---|---|---|
+| **Debian Edition** | Debian 13 (Trixie) | KDE Plasma 6 | Active development |
+| **Arch Edition** | Arch Linux | KDE Plasma 6, X11 | Experimental beta |
 
-The wallpaper default is set through the Plasma 6 Breeze Look-and-Feel
-defaults; users can still change their desktop settings. A future upgrade to
-the Breeze Look-and-Feel package could replace this bundled default override.
+The editions are maintained separately. The Arch edition lives in [`arch/`](arch/) and does not replace the Debian build.
+
+## What is LAZZITE?
+
+LAZZITE is an independent Linux distribution project built around a simple idea: keep the system clean, make the desktop feel cohesive, and be clear about what is ready and what still needs testing.
+
+The project currently focuses on:
+- Branded boot, login, and desktop artwork.
+- KDE Plasma desktop experience.
+- A small selection of everyday applications.
+- Hybrid boot media and documented build workflows.
+- An installer experience that remains experimental until thoroughly tested.
 
 ## Build
 
-For a local build, use Debian 13 with `live-build`, `debootstrap`,
-`debian-archive-keyring`, `ca-certificates`, `xorriso`, `squashfs-tools`,
-`dosfstools`, `mtools`, `rsync`, `cpio`, and GRUB BIOS/EFI binaries installed.
-From the project root, run:
+### Debian Edition
+
+Build on Debian 13 with the dependencies listed in the project documentation:
 
 ```sh
 sudo bash build/build-iso.sh
 ```
 
-The script configures and builds from `build/`, checks that generated
-configuration does not use Ubuntu archives, and copies the resulting image to
-`dist/LAZZITE-13-amd64.iso`. GitHub Actions runs the same script in a Debian
-Trixie container on an `ubuntu-24.04` hosted runner, on pushes to `main` or
-when manually dispatched. Generated build output and ISO files are excluded
-from version control.
+The script creates the ISO in `dist/`. GitHub Actions can also build the image.
 
-An ISO is considered verified only after the build succeeds and the image has
-been boot-tested. The first ISO build completed in GitHub Actions and was
-reported by the project owner to boot from Ventoy on a physical laptop. The
-image has not been validated across a hardware matrix, Secure Boot, or an
-installer workflow.
+### Arch Edition
 
-## Initial design decisions
+See the [Arch Edition README](arch/README.md) for its profile, build requirements, and current limitations.
 
-- Use Debian 13 Trixie's official repositories and `live-build`.
-- Target AMD64 and produce a hybrid ISO with GRUB for BIOS and UEFI boot.
-- Use LAZZITE artwork in the GRUB splash and provide a branded Plasma wallpaper.
-- Use a short, standards-friendly LAZZITE ISO volume ID.
-- Use Debian's `kde-plasma-desktop` rather than a full desktop task, with only
-  a small set of basic desktop applications.
-- Include Debian firmware packages to improve out-of-box hardware support.
-- Use Debian's Calamares package and settings as the installer base; keep the
-  installer marked experimental until destructive partitioning and
-  post-install boot paths have been tested in virtual machines and on hardware.
+## Testing status
 
-## ISO parts and releases
+**Important:** the installer is experimental. Automatic and manual partitioning, UEFI/BIOS installation, Secure Boot, Windows dual-boot behavior, and post-install boot have not all been verified. Do not use an experimental image to install on a computer containing important data.
 
-The GitHub Actions build uploads the ISO together with a SHA-256 checksum.
-After a successful build, first boot-test that exact ISO on real hardware.
-Only then can an authorized maintainer manually dispatch **Prepare LAZZITE
-Release** from `main`, provide the successful build run ID and a version tag,
-and confirm the hardware test. The workflow validates the source run, verifies
-the artifact checksum, splits the ISO, and creates a prerelease. It does not
-run automatically and does not publish an untested build.
+An ISO should be considered verified only after the exact build has been successfully boot-tested. Hardware coverage is limited; results may vary.
 
-On Linux, split an ISO into numbered 1900 MiB parts with:
+## Releases and checksums
 
-```sh
-bash scripts/split-iso.sh dist/LAZZITE-13-amd64.iso
-```
+Build artifacts include SHA-256 checksums. Verify an image before using it. Release preparation is a deliberate manual step after a successful build and test; an untested build is not automatically published as a release.
 
-The script creates `.001`, `.002`, etc., a `.parts` manifest, and a standard
-`.sha256` file. To restore and verify it:
+## Project principles
 
-```sh
-bash scripts/restore-iso.sh LAZZITE-13-amd64.iso.parts
-```
+- **Fast** — avoid unnecessary components.
+- **Clean** — consistent design and sensible defaults.
+- **Yours** — customization and user choice matter.
+- **Honest** — experimental features and limitations are documented.
 
-On Windows, keep all parts, the `.parts` manifest, and `.sha256` file in the
-same directory. From PowerShell, run:
+<div align="center">
 
-```powershell
-.\scripts\restore-iso.ps1 -ManifestPath .\LAZZITE-13-amd64.iso.parts
-```
+**LAZZITE OS — FAST. CLEAN. YOURS.**
 
-Both restore scripts check that parts are present and sequential, validate
-their sizes and the total size, verify SHA-256, and refuse to overwrite an
-existing ISO. Do not boot or write an ISO to USB until restoration completes
-successfully.
+</div>
