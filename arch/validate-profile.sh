@@ -177,7 +177,7 @@ do
     exit 1
   fi
 done
-if ! grep -Fxq 'Server = https://archive.archlinux.org/repos/2026/10/02/$repo/os/$arch' \
+if ! grep -Fxq 'Server = https://archive.archlinux.org/repos/2026/12/01/$repo/os/$arch' \
   "$ROOT_DIR/arch/archive-mirrorlist" ||
   grep -Fq 'umea.archive.pkgbuild.com' "$ROOT_DIR/arch/archive-mirrorlist"; then
   printf 'Error: use the verified canonical Arch Archive URL; the Umeå mirror returned 404s.\n' >&2
