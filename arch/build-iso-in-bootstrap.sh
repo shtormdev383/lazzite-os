@@ -16,10 +16,30 @@ else
 fi
 pacman-key --init
 pacman-key --populate archlinux
+
+# Refresh the bootstrap trust database before installing the full build toolchain.
+# Keeping this as a separate transaction avoids validating newer package signatures
+# with the older keyring shipped inside the bootstrap archive.
+retry_delay=2
+for attempt in 1 2 3; do
+  if timeout 5m pacman -Sy --needed --noconfirm archlinux-keyring; then
+    break
+  fi
+  if [ "$attempt" -eq 3 ]; then
+    printf 'Error: failed to update archlinux-keyring after three attempts.\n' >&2
+    exit 1
+  fi
+  printf 'Warning: archlinux-keyring update failed (attempt %s/3); retrying in %ss.\n' \
+    "$attempt" "$retry_delay" >&2
+  sleep "$retry_delay"
+  retry_delay=$((retry_delay * 2))
+done
+pacman-key --populate archlinux
+
 retry_delay=2
 for attempt in 1 2 3; do
   if timeout 10m pacman -Syyuu --needed --noconfirm \
-    archlinux-keyring archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
+    archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
     xorriso squashfs-tools; then
     break
   fi
