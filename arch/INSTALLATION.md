@@ -8,7 +8,7 @@
    cores, and a 40 GB virtual disk. Enable EFI if testing the UEFI boot entry;
    leave EFI disabled to test legacy BIOS.
 3. Boot the LAZZITE ISO. SDDM automatically signs in to the desktop as
-   `liveuser` using the Plasma X11 session.
+   `liveuser` using the SonicDE X11 session.
 
 ### Live account and authorization
 
@@ -51,9 +51,9 @@
 5. When Calamares reports success, shut down the VM, detach the ISO, and boot
    from its virtual disk.
 
-## Check that Plasma uses X11
+## Check that SonicDE uses X11
 
-The Live SDDM configuration selects `plasmax11` and lists only X11
+The Live SDDM configuration selects `sonicde` and lists only X11
 sessions. On an installed system, Calamares selects `/usr/bin/startplasma-x11`
 as the desktop executable. The installed SDDM config retains the X11-only
 session directories and disables remembering a different session.
@@ -66,9 +66,9 @@ loginctl show-session "$XDG_SESSION_ID" -p Type
 ```
 
 Both should report `x11` / `Type=x11`. If SDDM shows no session, verify that
-`plasma-x11-session`, `xorg-server`, and `xorg-xinit` are installed and that
-`/usr/share/xsessions/plasmax11.desktop` exists. The pinned Arch package snapshot
-is required because newer Plasma snapshots may no longer include the separate
+`sonicde-meta`, `xorg-server`, and `xorg-xinit` are installed and that
+`/usr/share/xsessions/sonicde.desktop` exists. The pinned Arch package snapshot
+is required because newer SonicDE snapshots may no longer include the separate
 X11 session package.
 
 ## Authorization troubleshooting
@@ -95,7 +95,7 @@ It also checks the installed Calamares package record and files, the
 Calamares executable's linked libraries, and the Qt XCB platform plugin.
 The build verifier does not launch Calamares from its headless chroot because
 the application initializes Qt's GUI before processing command-line options.
-Boot the ISO into the Live Plasma X11 session in a disposable VirtualBox VM
+Boot the ISO into the Live SonicDE X11 session in a disposable VirtualBox VM
 and launch `/usr/local/bin/calamares-install-lazzite` to verify the real GUI
 startup. Successful ISO creation does not prove that SDDM, Calamares,
 partition detection, or bootloader installation works on real hardware.

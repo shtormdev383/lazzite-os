@@ -43,17 +43,10 @@ pipewire-pulse
 pipewire-jack
 wireplumber
 
-# Plasma 6
-plasma-desktop
-plasma-workspace
-plasma-nm
-plasma-pa
-plasma-systemmonitor
-plasma-x11-session
+# SonicDE 6.8 — KDE-derived X11 desktop
+sonicde-meta
 sddm
-sddm-kcm
 polkit
-polkit-kde-agent
 dolphin
 konsole
 kate
@@ -64,10 +57,6 @@ ark
 kcalc
 discover
 packagekit-qt6
-xdg-desktop-portal-kde
-bluedevil
-powerdevil
-drkonqi
 kdegraphics-thumbnailers
 ffmpegthumbs
 

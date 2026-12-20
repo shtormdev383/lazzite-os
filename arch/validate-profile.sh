@@ -60,7 +60,7 @@ for setting in \
   'SessionDir=/usr/share/lazzite/disabled-wayland-sessions' \
   'RememberLastSession=false' \
   'User=liveuser' \
-  'Session=plasmax11'
+  'Session=sonicde'
 do
   if ! grep -Fxq "$setting" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-lazzite.conf"; then
     printf 'Error: SDDM config is missing X11/live default: %s\n' "$setting" >&2
@@ -70,9 +70,9 @@ done
 
 if ! grep -Fq 'executable: /usr/bin/startplasma-x11' \
   "$PROFILE_DIR/airootfs/etc/calamares/modules/displaymanager.conf" ||
-  ! grep -Fq 'desktopFile: plasmax11' \
+  ! grep -Fq 'desktopFile: sonicde' \
   "$PROFILE_DIR/airootfs/etc/calamares/modules/displaymanager.conf"; then
-  printf 'Error: Calamares display-manager default must use the Plasma X11 executable.\n' >&2
+  printf 'Error: Calamares display-manager default must use the SonicDE X11 session.\n' >&2
   exit 1
 fi
 
@@ -124,7 +124,7 @@ fi
 
 required_packages=(
   base linux linux-firmware mkinitcpio-archiso grub efibootmgr
-  networkmanager bluez pipewire plasma-desktop plasma-x11-session sddm xorg-server xorg-xinit
+  networkmanager bluez pipewire sonicde-meta sddm xorg-server xorg-xinit
   dolphin konsole firefox vlc calamares kpmcore plymouth sudo python-pyqt6
   shadow arch-install-scripts
 )
@@ -166,6 +166,89 @@ fi
 
 if ! grep -Fq 'SigLevel = Required DatabaseRequired' "$PROFILE_DIR/pacman.conf"; then
   printf 'Error: LAZZITE build repository must require package and database signatures.\n' >&2
+  exit 1
+fi
+if ! grep -Fq '[sonicde]' "$PROFILE_DIR/pacman.conf" ||
+  ! grep -Fq 'Server = https://sonicde-arch.github.io/$arch' "$PROFILE_DIR/pacman.conf" ||
+  ! grep -Fq 'sonicde_fingerprint=A85BB166B49A4C58C39125073B87898C73F11DF5' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'pacman-key --export "$sonicde_fingerprint"' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
+  printf 'Error: SonicDE repository configuration or pinned signing key is missing.\n' >&2
+  exit 1
+fi
+if grep -Eq '^[[:space:]]*(plasma-x11-session|plasma-workspace|plasma-desktop)[[:space:]]*
+for setting in \
+  'ParallelDownloads = 5' \
+  'XferCommand = /usr/bin/curl --retry 4 --retry-connrefused --retry-max-time 900 --connect-timeout 30 --max-time 300 --speed-limit 1024 --speed-time 45 --location --fail --show-error --output %o %u'
+do
+  if ! grep -Fxq "$setting" "$PROFILE_DIR/pacman.conf"; then
+    printf 'Error: pacman download resilience setting is missing: %s\n' "$setting" >&2
+    exit 1
+  fi
+done
+if ! grep -Fxq 'Server = https://archive.archlinux.org/repos/2026/12/01/$repo/os/$arch' \
+  "$ROOT_DIR/arch/archive-mirrorlist" ||
+  grep -Fq 'umea.archive.pkgbuild.com' "$ROOT_DIR/arch/archive-mirrorlist"; then
+  printf 'Error: use the verified canonical Arch Archive URL; the Umeå mirror returned 404s.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'install -m 0644 "$WORKSPACE/arch/archive-mirrorlist" /etc/pacman.d/mirrorlist' \
+  "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'ParallelDownloads = 5' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'for attempt in 1 2 3; do' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'timeout 10m pacman -Syyuu --needed --noconfirm' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'bootstrap package installation failed after three attempts' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'retry_delay=$((retry_delay * 2))' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq "grep -Eq '^[[:space:]]*XferCommand[[:space:]]*=' /etc/pacman.conf" \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'XferCommand = $download_command' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'curl' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
+  printf 'Error: bootstrap must use pinned mirrors, force-sync databases and retry boundedly.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'timeout-minutes: 60' "$ROOT_DIR/.github/workflows/build-arch.yml" ||
+  ! grep -Fq 'uses: actions/cache@v4' "$ROOT_DIR/.github/workflows/build-arch.yml" ||
+  ! grep -Fq 'lazzite-arch-pacman-cache' "$ROOT_DIR/.github/workflows/build-arch.yml" ||
+  ! grep -Fq 'mount --bind "$package_cache_dir" "$rootfs/var/cache/pacman/pkg"' \
+    "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh"; then
+  printf 'Error: GitHub workflow must bound build time and preserve the package cache.\n' >&2
+  exit 1
+fi
+if ! grep -Fq -- '--connect-timeout 30 --max-time 600' \
+  "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq -- '--speed-limit 1024 --speed-time 45' \
+    "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'timeout 60s gpg' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'http.lowSpeedTime=45' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'http.connectTimeout=30' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
+  ! grep -Fq 'timeout 5m git -C "$calamares_dir"' \
+    "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then
+  printf 'Error: external downloads must have connection, total and low-speed limits.\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'lazzite-arch-bootstrap-cache' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'lazzite-arch-pacman-cache' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq 'build-iso-in-mount-namespace.sh' "$ROOT_DIR/arch/build-iso-on-github-runner.sh" ||
+  ! grep -Fq '"$rootfs" "$GITHUB_WORKSPACE" "$package_cache_dir"' \
+    "$ROOT_DIR/arch/build-iso-on-github-runner.sh"; then
+  printf 'Error: bootstrap and package caches must be passed into the isolated build.\n' >&2
+  exit 1
+fi
+if grep -Fq 'Start-Sleep' \
+  "$ROOT_DIR/arch/build-iso-on-github-runner.sh" \
+  "$ROOT_DIR/arch/build-iso-in-mount-namespace.sh" \
+  "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" \
+  "$ROOT_DIR/arch/build-iso.sh" \
+  "$ROOT_DIR/.github/workflows/build-arch.yml"; then
+  printf 'Error: an artificial PowerShell wait was found in the Arch build pipeline.\n' >&2
+  exit 1
+fi
+
+printf 'LAZZITE Arch profile validation passed.\n'
+ "$PROFILE_DIR/packages.x86_64"; then
+  printf 'Error: the profile must use SonicDE packages, not upstream Plasma X11 packages.\n' >&2
   exit 1
 fi
 for setting in \
