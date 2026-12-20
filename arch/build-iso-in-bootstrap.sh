@@ -19,7 +19,7 @@ pacman-key --populate archlinux
 retry_delay=2
 for attempt in 1 2 3; do
   if timeout 10m pacman -Syyuu --needed --noconfirm \
-    archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
+    archlinux-keyring archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
     xorriso squashfs-tools; then
     break
   fi
