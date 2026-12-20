@@ -80,7 +80,7 @@ fi
 
 session_file="$airootfs/usr/share/xsessions/sonicde.desktop"
 if ! grep -Eq '^(Exec|TryExec)=.*startplasma-x11([[:space:]]|$)' "$session_file"; then
-  printf 'Error: Plasma X11 session file does not launch startplasma-x11.\n' >&2
+  printf 'Error: SonicDE X11 session file does not launch startplasma-x11.\n' >&2
   exit 1
 fi
 

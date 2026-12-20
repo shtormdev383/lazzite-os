@@ -79,7 +79,7 @@ pacman-key --lsign-key "$sonicde_fingerprint"
 if ! grep -Fq '[sonicde]' /etc/pacman.conf; then
   cat >>/etc/pacman.conf <<'SONICDE_REPOSITORY'
 [sonicde]
-SigLevel = Required DatabaseRequired
+SigLevel = Required DatabaseOptional
 Server = https://sonicde-arch.github.io/$arch
 SONICDE_REPOSITORY
 fi

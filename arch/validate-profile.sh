@@ -169,6 +169,7 @@ if ! grep -Fq 'SigLevel = Required DatabaseRequired' "$PROFILE_DIR/pacman.conf";
   exit 1
 fi
 if ! grep -Fq '[sonicde]' "$PROFILE_DIR/pacman.conf" ||
+  ! grep -Fq 'SigLevel = Required DatabaseOptional' "$PROFILE_DIR/pacman.conf" ||
   ! grep -Fq 'Server = https://sonicde-arch.github.io/$arch' "$PROFILE_DIR/pacman.conf" ||
   ! grep -Fq 'sonicde_fingerprint=A85BB166B49A4C58C39125073B87898C73F11DF5' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh" ||
   ! grep -Fq 'pacman-key --export "$sonicde_fingerprint"' "$ROOT_DIR/arch/build-iso-in-bootstrap.sh"; then

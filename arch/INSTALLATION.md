@@ -67,9 +67,8 @@ loginctl show-session "$XDG_SESSION_ID" -p Type
 
 Both should report `x11` / `Type=x11`. If SDDM shows no session, verify that
 `sonicde-meta`, `xorg-server`, and `xorg-xinit` are installed and that
-`/usr/share/xsessions/sonicde.desktop` exists. The pinned Arch package snapshot
-is required because newer SonicDE snapshots may no longer include the separate
-X11 session package.
+`/usr/share/xsessions/sonicde.desktop` exists. The Arch base is pinned for
+reproducible builds; SonicDE is fetched from its stable package repository.
 
 ## Authorization troubleshooting
 
