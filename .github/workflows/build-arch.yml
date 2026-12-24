@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - lazzite-release
   workflow_dispatch:
 
 jobs:
@@ -28,9 +29,9 @@ jobs:
           path: |
             ${{ runner.temp }}/lazzite-arch-bootstrap-cache
             ${{ runner.temp }}/lazzite-arch-pacman-cache
-          key: lazzite-arch-${{ runner.os }}-2026.12.01-2026.12.01-${{ hashFiles('arch/profile/packages.x86_64') }}
+          key: lazzite-arch-${{ runner.os }}-2026.10.02-2026.12.01-${{ hashFiles('arch/profile/packages.x86_64', 'arch/profile/pacman.conf', 'arch/archive-mirrorlist') }}
           restore-keys: |
-            lazzite-arch-${{ runner.os }}-2026.12.01-2026.12.01-
+            lazzite-arch-${{ runner.os }}-2026.10.02-2026.12.01-
 
       - name: Install bootstrap extractor
         run: |
