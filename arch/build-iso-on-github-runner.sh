@@ -4,7 +4,7 @@ set -euo pipefail
 : "${RUNNER_TEMP:?GitHub Actions must provide RUNNER_TEMP}"
 : "${GITHUB_WORKSPACE:?GitHub Actions must provide GITHUB_WORKSPACE}"
 
-bootstrap_version="2026.12.01"
+bootstrap_version="2026.10.01"
 bootstrap_key="3E80CA1A8B89F69CBA57D98A76A5EF9054449A5C"
 bootstrap_url="https://geo.mirror.pkgbuild.com/iso/${bootstrap_version}"
 bootstrap_dir="$RUNNER_TEMP/lazzite-arch-bootstrap-${bootstrap_version}"
