@@ -17,18 +17,45 @@ fi
 pacman-key --init
 pacman-key --populate archlinux
 
-# Refresh the bootstrap trust database before installing the full build toolchain.
-# Keeping this as a separate transaction avoids validating newer package signatures
-# with the older keyring shipped inside the bootstrap archive.
+# Ensure key lookups use a reliable HKPS keyserver while keeping full Arch
+# Master Key Web-of-Trust verification enabled (no --lsign-key, no SigLevel bypass).
+if [ -f /etc/pacman.d/gnupg/gpg.conf ] && ! grep -Eq '^[[:space:]]*keyserver[[:space:]]+' /etc/pacman.d/gnupg/gpg.conf; then
+  printf 'keyserver hkps://keyserver.ubuntu.com\n' >>/etc/pacman.d/gnupg/gpg.conf
+elif [ ! -f /etc/pacman.d/gnupg/gpg.conf ]; then
+  printf 'keyserver hkps://keyserver.ubuntu.com\n' >/etc/pacman.d/gnupg/gpg.conf
+fi
+
+# Refresh any missing Arch developer keys reported by pacman using HKPS keyserver.
+# Pacman still validates that imported keys are signed by the Arch Master Keys.
+recv_missing_keys_from_log() {
+  local log_file="$1"
+  local key_id
+  local found=1
+  while IFS= read -r key_id; do
+    if [ -n "$key_id" ]; then
+      printf 'Info: importing missing Arch signing key %s from keyserver (Web-of-Trust preserved).\n' "$key_id" >&2
+      timeout 60s pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key_id" || true
+      found=0
+    fi
+  done < <(grep -E 'required key missing from keyring' "$log_file" | grep -oE '[0-9A-F]{16}' | sort -u || true)
+  return "$found"
+}
+
+# Sync archlinux-keyring with the pinned snapshot (allowing downgrade if the
+# bootstrap archive is newer than arch/archive-mirrorlist) so package signatures
+# match the snapshot keyring without disabling verification.
+keyring_log="$(mktemp /tmp/lazzite-keyring.XXXXXX.log)"
+trap 'rm -f "$keyring_log" "${install_log:-}"' EXIT
 retry_delay=2
 for attempt in 1 2 3; do
-  if timeout 5m pacman -Sy --needed --noconfirm archlinux-keyring; then
+  if timeout 5m pacman -Syyuu --noconfirm archlinux-keyring 2>&1 | tee "$keyring_log"; then
     break
   fi
   if [ "$attempt" -eq 3 ]; then
     printf 'Error: failed to update archlinux-keyring after three attempts.\n' >&2
     exit 1
   fi
+  recv_missing_keys_from_log "$keyring_log" || true
   printf 'Warning: archlinux-keyring update failed (attempt %s/3); retrying in %ss.\n' \
     "$attempt" "$retry_delay" >&2
   sleep "$retry_delay"
@@ -36,22 +63,26 @@ for attempt in 1 2 3; do
 done
 pacman-key --populate archlinux
 
+install_log="$(mktemp /tmp/lazzite-bootstrap-pkg.XXXXXX.log)"
 retry_delay=2
 for attempt in 1 2 3; do
   if timeout 10m pacman -Syyuu --needed --noconfirm \
     archiso grub syslinux git base-devel sudo file dosfstools mtools curl \
-    xorriso squashfs-tools; then
+    xorriso squashfs-tools 2>&1 | tee "$install_log"; then
     break
   fi
   if [ "$attempt" -eq 3 ]; then
     printf 'Error: bootstrap package installation failed after three attempts.\n' >&2
     exit 1
   fi
+  recv_missing_keys_from_log "$install_log" || true
   printf 'Warning: bootstrap package transaction failed (attempt %s/3); retrying in %ss.\n' \
     "$attempt" "$retry_delay" >&2
   sleep "$retry_delay"
   retry_delay=$((retry_delay * 2))
 done
+# Re-populate after toolchain sync in case archlinux-keyring changed during -Syyuu.
+pacman-key --populate archlinux
 
 download_command='/usr/bin/curl --retry 4 --retry-connrefused --retry-max-time 900 --connect-timeout 30 --max-time 300 --speed-limit 1024 --speed-time 45 --location --fail --show-error --output %o %u'
 if ! grep -Eq '^[[:space:]]*XferCommand[[:space:]]*=' /etc/pacman.conf; then
