@@ -45,18 +45,17 @@ recv_missing_keys_from_log() {
 # bootstrap archive is newer than arch/archive-mirrorlist) so package signatures
 # match the snapshot keyring without disabling verification.
 keyring_log="$(mktemp /tmp/lazzite-keyring.XXXXXX.log)"
-install_log=""
 trap 'rm -f "$keyring_log" "${install_log:-}"' EXIT
 retry_delay=2
 for attempt in 1 2 3; do
   if timeout 5m pacman -Syyuu --noconfirm archlinux-keyring 2>&1 | tee "$keyring_log"; then
     break
   fi
-  recv_missing_keys_from_log "$keyring_log" || true
   if [ "$attempt" -eq 3 ]; then
     printf 'Error: failed to update archlinux-keyring after three attempts.\n' >&2
     exit 1
   fi
+  recv_missing_keys_from_log "$keyring_log" || true
   printf 'Warning: archlinux-keyring update failed (attempt %s/3); retrying in %ss.\n' \
     "$attempt" "$retry_delay" >&2
   sleep "$retry_delay"
@@ -72,11 +71,11 @@ for attempt in 1 2 3; do
     xorriso squashfs-tools 2>&1 | tee "$install_log"; then
     break
   fi
-  recv_missing_keys_from_log "$install_log" || true
   if [ "$attempt" -eq 3 ]; then
     printf 'Error: bootstrap package installation failed after three attempts.\n' >&2
     exit 1
   fi
+  recv_missing_keys_from_log "$install_log" || true
   printf 'Warning: bootstrap package transaction failed (attempt %s/3); retrying in %ss.\n' \
     "$attempt" "$retry_delay" >&2
   sleep "$retry_delay"
